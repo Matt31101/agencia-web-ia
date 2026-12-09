@@ -1,0 +1,34 @@
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# --- Entorno y secretos ---
+.env
+!.env.example
+
+# --- Base de datos ---
+datos/*.db
+datos/*.db-journal
+datos/*.db-wal
+datos/*.db-shm
+
+# --- Node / Frontend ---
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# --- Generado ---
+salidas/
+*.log
+
+# --- Sistema ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Editores ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
