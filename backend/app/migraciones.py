@@ -41,6 +41,15 @@ def aplicar_migraciones() -> None:
             )
         )
 
+        # Limpiar prospectos huérfanos (de versiones anteriores o borrados manuales).
+        if "prospectos" in tablas:
+            conexion.execute(
+                text(
+                    "DELETE FROM prospectos WHERE negocio_id NOT IN "
+                    "(SELECT id FROM negocios)"
+                )
+            )
+
         # Rellenar la columna nueva en los negocios que ya existían.
         pendientes = conexion.execute(
             text(

@@ -1,0 +1,45 @@
+// Dirección del backend. Si algún día lo publicas en internet, cambia esta línea.
+export const API_URL = 'http://127.0.0.1:8000'
+
+/** Pide datos al backend y convierte los errores en mensajes en español. */
+async function pedir(ruta, opciones = {}) {
+  let respuesta
+  try {
+    respuesta = await fetch(`${API_URL}${ruta}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opciones,
+    })
+  } catch {
+    throw new Error(
+      'No se pudo conectar con el backend. ¿Está arrancado? Ejecuta: uvicorn app.main:app',
+    )
+  }
+
+  if (!respuesta.ok) {
+    let mensaje = `Error ${respuesta.status}`
+    try {
+      const datos = await respuesta.json()
+      if (typeof datos.detail === 'string') {
+        mensaje = datos.detail
+      } else if (datos.detail?.mensaje) {
+        mensaje = datos.detail.mensaje
+      } else if (Array.isArray(datos.detail)) {
+        mensaje = datos.detail.map((e) => e.msg).join(' · ')
+      }
+    } catch {
+      /* respuesta sin cuerpo */
+    }
+    throw new Error(mensaje)
+  }
+
+  if (respuesta.status === 204) return null
+  return respuesta.json()
+}
+
+export const api = {
+  ping: () => pedir('/api/ping'),
+  categorias: () => pedir('/api/busqueda/categorias'),
+  buscar: (datos) =>
+    pedir('/api/busqueda', { method: 'POST', body: JSON.stringify(datos) }),
+  negocios: () => pedir('/api/negocios?limite=100'),
+}

@@ -1,104 +1,135 @@
 import { useEffect, useState } from 'react'
+import { api } from './api'
+import Buscador from './components/Buscador'
+import ClickSpark from './components/reactbits/ClickSpark/ClickSpark'
 
-// Dirección del backend. Si algún día lo publicas en internet, cambia esta línea.
-const API_URL = 'http://127.0.0.1:8000'
-
-// Estados posibles de la conexión.
-const ESTADOS = {
-  cargando: { texto: 'Comprobando...', color: 'bg-amber-400', textoColor: 'text-amber-300' },
-  ok: { texto: 'Backend conectado', color: 'bg-emerald-400', textoColor: 'text-emerald-300' },
-  error: { texto: 'Sin conexión', color: 'bg-rose-500', textoColor: 'text-rose-300' },
-}
+const SELLOS = [
+  'OpenStreetMap gratis',
+  'Sin tarjeta',
+  'Guardado automático',
+  'Duplicados bloqueados',
+]
 
 export default function App() {
-  const [estado, setEstado] = useState('cargando')
-  const [respuesta, setRespuesta] = useState(null)
+  const [conectado, setConectado] = useState(null) // null | true | false
 
-  async function probarConexion() {
-    setEstado('cargando')
-    setRespuesta(null)
-    try {
-      const res = await fetch(`${API_URL}/api/ping`)
-      if (!res.ok) throw new Error(`El servidor respondió con código ${res.status}`)
-      const datos = await res.json()
-      setRespuesta(datos)
-      setEstado('ok')
-    } catch (error) {
-      setRespuesta({
-        error: error.message,
-        ayuda: '¿Está arrancado el backend? Ejecuta: uvicorn app.main:app --reload',
-      })
-      setEstado('error')
-    }
-  }
-
-  // Comprobamos la conexión automáticamente al abrir la página.
   useEffect(() => {
-    probarConexion()
+    api
+      .ping()
+      .then(() => setConectado(true))
+      .catch(() => setConectado(false))
   }, [])
 
-  const visual = ESTADOS[estado]
-
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 antialiased">
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-16">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-indigo-400">
-          Etapa 2 · Estructura del proyecto
-        </p>
+    <ClickSpark
+      sparkColor="#a5b4fc"
+      sparkSize={7}
+      sparkRadius={22}
+      sparkCount={6}
+      duration={420}
+      shape="line"
+      glow={0.35}
+      randomness={0.3}
+      className="min-h-screen"
+    >
+      <div className="relative min-h-screen overflow-x-hidden bg-slate-950 text-slate-100 antialiased">
+        {/* Fondo decorativo: solo CSS, sin imágenes ni WebGL. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-indigo-600/20 blur-[120px]" />
+          <div className="absolute -left-40 top-1/3 h-[420px] w-[420px] rounded-full bg-fuchsia-600/10 blur-[120px]" />
+          <div className="absolute -right-40 bottom-0 h-[380px] w-[380px] rounded-full bg-sky-500/10 blur-[120px]" />
+          <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(to_right,rgba(148,163,184,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.12)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_72%)]" />
+        </div>
 
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Agencia Web IA
-        </h1>
-        <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-400">
-          Panel de control de la agencia. Por ahora solo comprobamos que el
-          frontend (React) y el backend (FastAPI) se comunican correctamente.
-        </p>
+        <div className="relative mx-auto max-w-6xl px-5 py-10 sm:px-6 lg:py-14">
+          <header className="mb-10">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-indigo-400 via-indigo-500 to-fuchsia-500 text-sm font-bold tracking-tight text-white shadow-lg shadow-indigo-950/60">
+                  AW
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-indigo-300">
+                    Agencia Web IA
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Panel de prospección · Etapa 4
+                  </p>
+                </div>
+              </div>
 
-        <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${visual.color} ${
-                  estado === 'cargando' ? 'animate-pulse' : ''
-                }`}
-              />
-              <span className={`text-sm font-medium ${visual.textoColor}`}>
-                {visual.texto}
-              </span>
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 px-3.5 py-2 backdrop-blur"
+              >
+                <span className="relative flex h-2.5 w-2.5">
+                  {conectado === true && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                      conectado === null
+                        ? 'bg-slate-500'
+                        : conectado
+                          ? 'bg-emerald-400'
+                          : 'bg-rose-500'
+                    }`}
+                  />
+                </span>
+                <span className="text-xs text-slate-400">
+                  {conectado === null
+                    ? 'Comprobando backend...'
+                    : conectado
+                      ? 'Backend conectado'
+                      : 'Backend apagado'}
+                </span>
+              </div>
             </div>
 
-            <button
-              onClick={probarConexion}
-              disabled={estado === 'cargando'}
-              className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Probar conexión
-            </button>
-          </div>
+            <div className="mt-10 max-w-3xl">
+              <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
+                Tu próximo cliente ya está en el mapa.{' '}
+                <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-fuchsia-300 bg-clip-text text-transparent">
+                  Encuéntralo.
+                </span>
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+                Busca negocios reales por zona y rubro, guárdalos sin duplicados
+                y detecta al instante quiénes no tienen página web: tu mejor
+                oportunidad.
+              </p>
+            </div>
 
-          <pre className="mt-5 overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-300 ring-1 ring-inset ring-slate-800">
-            {respuesta
-              ? JSON.stringify(respuesta, null, 2)
-              : 'Esperando respuesta del backend...'}
-          </pre>
-        </section>
+            <ul className="mt-6 flex flex-wrap gap-2 text-xs">
+              {SELLOS.map((sello) => (
+                <li
+                  key={sello}
+                  className="flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/50 px-3 py-1.5 text-slate-400 backdrop-blur"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+                  {sello}
+                </li>
+              ))}
+            </ul>
+          </header>
 
-        <p className="mt-6 text-xs text-slate-500">
-          Backend esperado en{' '}
-          <code className="rounded bg-slate-900 px-1.5 py-0.5 text-slate-400">
-            {API_URL}
-          </code>{' '}
-          · Documentación:{' '}
-          <a
-            href={`${API_URL}/docs`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
-          >
-            /docs
-          </a>
-        </p>
+          <Buscador />
+
+          <footer className="mt-12 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              Datos de OpenStreetMap © colaboradores · ODbL. Úsalo de forma
+              responsable.
+            </p>
+            <p className="text-slate-600">
+              Cada mensaje pasa por tu revisión humana.
+            </p>
+          </footer>
+        </div>
       </div>
-    </main>
+    </ClickSpark>
   )
 }

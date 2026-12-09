@@ -17,7 +17,7 @@ function Pedir {
         UseBasicParsing    = $true
     }
     if ($Cuerpo) {
-        $params.Body = $Cuerpo
+        $params.Body = [Text.Encoding]::UTF8.GetBytes($Cuerpo)
         $params.ContentType = 'application/json; charset=utf-8'
     }
     try {
@@ -72,46 +72,79 @@ Write-Host ("          negocios=" + $salud.Cuerpo.negocios + "  prospectos=" + $
 # --- 2. Cargar datos de ejemplo ---
 $seed1 = Pedir 'POST' '/api/negocios/datos-ejemplo'
 $sumaSeed = [int]$seed1.Cuerpo.creados + [int]$seed1.Cuerpo.ya_existian
-Comprobar 'Los 5 negocios de ejemplo estan en la base' ($seed1.Codigo -eq 200 -and $sumaSeed -eq 5 -and $seed1.Cuerpo.total_negocios -eq 5) "creados=$($seed1.Cuerpo.creados) existian=$($seed1.Cuerpo.ya_existian)"
+Comprobar 'Los 5 negocios de ejemplo estan en la base' ($seed1.Codigo -eq 200 -and $sumaSeed -eq 5) "creados=$($seed1.Cuerpo.creados) existian=$($seed1.Cuerpo.ya_existian)"
 
 # --- 3. Idempotencia: cargar dos veces no duplica ---
 $seed2 = Pedir 'POST' '/api/negocios/datos-ejemplo'
 Comprobar 'Cargar los ejemplos otra vez NO duplica' ($seed2.Cuerpo.creados -eq 0 -and $seed2.Cuerpo.ya_existian -eq 5) "creados=$($seed2.Cuerpo.creados) existian=$($seed2.Cuerpo.ya_existian)"
 
-# --- 4. Listado y filtros ---
-$todos = Pedir 'GET' '/api/negocios'
-Comprobar 'GET /api/negocios devuelve los 5 negocios' ($todos.Codigo -eq 200 -and @($todos.Cuerpo).Count -eq 5) "cantidad=$(@($todos.Cuerpo).Count)"
+# --- 4. Listado y filtros (sin depender de una base vacia) ---
+$saludAhora = Pedir 'GET' '/api/salud'
+$todos = Pedir 'GET' '/api/negocios?limite=500'
+$cantidadTodos = @($todos.Cuerpo).Count
+Comprobar 'GET /api/negocios devuelve los negocios guardados' ($todos.Codigo -eq 200 -and $cantidadTodos -ge 5 -and $cantidadTodos -eq $saludAhora.Cuerpo.negocios) "cantidad=$cantidadTodos salud=$($saludAhora.Cuerpo.negocios)"
 
-$sinWeb = Pedir 'GET' '/api/negocios?sin_web=true'
-Comprobar 'Filtro "sin_web" devuelve 3 negocios' (@($sinWeb.Cuerpo).Count -eq 3) "cantidad=$(@($sinWeb.Cuerpo).Count)"
+$sinWeb = Pedir 'GET' '/api/negocios?sin_web=true&limite=500'
+$esperadoSinWeb = @($todos.Cuerpo | Where-Object { -not $_.sitio_web }).Count
+$cantidadSinWeb = @($sinWeb.Cuerpo).Count
+$sinWebConWeb = @($sinWeb.Cuerpo | Where-Object { $_.sitio_web }).Count
+Comprobar 'El filtro "sin_web" coincide con el listado' ($sinWeb.Codigo -eq 200 -and $cantidadSinWeb -eq $esperadoSinWeb -and $sinWebConWeb -eq 0) "filtro=$cantidadSinWeb esperado=$esperadoSinWeb con_web=$sinWebConWeb"
 
-$busqueda = Pedir 'GET' '/api/negocios?q=barberia'
-Comprobar 'La busqueda "barberia" encuentra el negocio' (@($busqueda.Cuerpo).Count -ge 1) "cantidad=$(@($busqueda.Cuerpo).Count)"
+$busqueda = Pedir 'GET' '/api/negocios?q=barberia&limite=500'
+Comprobar 'La busqueda "barberia" encuentra el negocio' ($busqueda.Codigo -eq 200 -and @($busqueda.Cuerpo).Count -ge 1) "cantidad=$(@($busqueda.Cuerpo).Count)"
 
-$busqueda2 = Pedir 'GET' '/api/negocios?q=PALERMO+barberia'
-Comprobar 'Busqueda de varias palabras y sin tildes' (@($busqueda2.Cuerpo).Count -eq 1) "cantidad=$(@($busqueda2.Cuerpo).Count)"
+$busqueda2 = Pedir 'GET' '/api/negocios?q=barberia+el+corte&limite=500'
+$conCorte = @($busqueda2.Cuerpo | Where-Object { $_.nombre -like '*Corte*' }).Count
+Comprobar 'Busqueda de varias palabras y sin tildes' ($busqueda2.Codigo -eq 200 -and $conCorte -ge 1 -and $conCorte -eq @($busqueda2.Cuerpo).Count) "cantidad=$(@($busqueda2.Cuerpo).Count) con_corte=$conCorte"
 
-# --- 5. Crear un negocio nuevo ---
-$nuevo = Pedir 'POST' '/api/negocios' '{"nombre":"Prueba Duplicados","categoria":"Test","direccion":"Calle Falsa 123","ciudad":"Buenos Aires","telefono":"+54 11 5555-9999","sitio_web":""}'
+# --- 5. Crear un negocio nuevo (datos unicos por ejecucion) ---
+$marca = Get-Date -Format 'yyyyMMddHHmmss'
+$datosPrueba = @{
+    nombre    = "Prueba Duplicados $marca"
+    categoria = 'Test'
+    direccion = 'Calle Falsa 123'
+    ciudad    = 'Buenos Aires'
+    telefono  = '+54 11 5555-' + $marca.Substring($marca.Length - 4)
+    sitio_web = ''
+}
+$nuevo = Pedir 'POST' '/api/negocios' ($datosPrueba | ConvertTo-Json -Compress)
 Comprobar 'Se crea un negocio nuevo (201)' ($nuevo.Codigo -eq 201) "Codigo: $($nuevo.Codigo)"
 $idPrueba = $nuevo.Cuerpo.id
 
 # --- 6. Duplicados ---
-$dup1 = Pedir 'POST' '/api/negocios' '{"nombre":"Prueba Duplicados","categoria":"Test","direccion":"Calle Falsa 123","ciudad":"Buenos Aires","telefono":"+54 11 5555-9999","sitio_web":""}'
+$dup1 = Pedir 'POST' '/api/negocios' ($datosPrueba | ConvertTo-Json -Compress)
 Comprobar 'Duplicado exacto rechazado (409)' ($dup1.Codigo -eq 409) "Codigo: $($dup1.Codigo)"
 
-$dup2 = Pedir 'POST' '/api/negocios' '{"nombre":"  prueba   DUPLICADOS ","categoria":"Test","direccion":"calle falsa 123","ciudad":"Buenos Aires","telefono":"","sitio_web":""}'
+$datosDup2 = @{
+    nombre    = '  ' + $datosPrueba.nombre.ToUpper() + ' '
+    categoria = 'Test'
+    direccion = 'calle falsa 123'
+    ciudad    = 'Buenos Aires'
+    telefono  = ''
+    sitio_web = ''
+}
+$dup2 = Pedir 'POST' '/api/negocios' ($datosDup2 | ConvertTo-Json -Compress)
 Comprobar 'Duplicado con mayusculas/espacios rechazado (409)' ($dup2.Codigo -eq 409) "Codigo: $($dup2.Codigo)"
 
-$dup3 = Pedir 'POST' '/api/negocios' '{"nombre":"Otro Nombre Distinto","categoria":"Test","direccion":"Otra Calle 999","ciudad":"Buenos Aires","telefono":"011 5555 9999","sitio_web":""}'
+$datosDup3 = @{
+    nombre    = 'Otro Nombre Distinto ' + $marca
+    categoria = 'Test'
+    direccion = 'Otra Calle 999'
+    ciudad    = 'Buenos Aires'
+    telefono  = $datosPrueba.telefono
+    sitio_web = ''
+}
+$dup3 = Pedir 'POST' '/api/negocios' ($datosDup3 | ConvertTo-Json -Compress)
 Comprobar 'Mismo telefono con otro nombre rechazado (409)' ($dup3.Codigo -eq 409) "Codigo: $($dup3.Codigo)"
 
 # --- 7. Prospecto automatico + cambio de estado ---
 $prospectos = Pedir 'GET' '/api/prospectos'
-Comprobar 'Cada negocio tiene su prospecto (6)' (@($prospectos.Cuerpo).Count -eq 6) "cantidad=$(@($prospectos.Cuerpo).Count)"
+$totalProspectos = @($prospectos.Cuerpo).Count
+$esperadoProspectos = [int]$saludAhora.Cuerpo.prospectos + 1
+Comprobar 'Cada negocio tiene su prospecto' ($prospectos.Codigo -eq 200 -and $totalProspectos -eq $esperadoProspectos) "prospectos=$totalProspectos esperado=$esperadoProspectos"
 
 $conNegocio = @($prospectos.Cuerpo | Where-Object { $_.negocio -ne $null }).Count
-Comprobar 'Los prospectos traen los datos del negocio' ($conNegocio -eq 6) "con_negocio=$conNegocio"
+Comprobar 'Los prospectos traen los datos del negocio' ($conNegocio -eq $totalProspectos) "con_negocio=$conNegocio total=$totalProspectos"
 
 $miProspecto = @($prospectos.Cuerpo | Where-Object { $_.negocio_id -eq $idPrueba })[0]
 $cambio = Pedir 'PATCH' ("/api/prospectos/" + $miProspecto.id) '{"estado":"contactado","precio_propuesto":150000,"notas":"Llamado de prueba"}'
