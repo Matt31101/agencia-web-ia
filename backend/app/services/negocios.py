@@ -1,0 +1,121 @@
+"""Lógica de guardado de negocios: normalizar datos y evitar duplicados."""
+
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session
+
+from app.models.negocio import Negocio
+from app.models.prospecto import Prospecto
+from app.schemas.negocio import NegocioActualizar, NegocioCrear
+from app.services.normalizacion import (
+    construir_clave_unica,
+    construir_texto_busqueda,
+    normalizar_telefono,
+)
+
+
+def preparar_valores(datos: NegocioCrear) -> dict:
+    """Convierte los datos recibidos en columnas listas para guardar."""
+    valores = datos.model_dump()
+
+    telefono = normalizar_telefono(valores.get("telefono"))
+    # None (y no "") para que el índice único permita varios negocios sin teléfono.
+    valores["telefono_normalizado"] = telefono or None
+
+    valores["clave_unica"] = construir_clave_unica(
+        valores["nombre"],
+        valores.get("direccion", ""),
+        valores.get("ciudad", ""),
+        valores.get("telefono", ""),
+    )
+    valores["texto_busqueda"] = construir_texto_busqueda(
+        nombre=valores.get("nombre", ""),
+        direccion=valores.get("direccion", ""),
+        ciudad=valores.get("ciudad", ""),
+        barrio=valores.get("barrio", ""),
+        categoria=valores.get("categoria", ""),
+        telefono=valores.get("telefono", ""),
+        sitio_web=valores.get("sitio_web", ""),
+    )
+
+    if not valores.get("fuente_id"):
+        valores["fuente_id"] = None
+
+    return valores
+
+
+def buscar_duplicado(db: Session, valores: dict) -> Negocio | None:
+    """Busca un negocio ya guardado con la misma clave, teléfono o id externo."""
+    condiciones = [Negocio.clave_unica == valores["clave_unica"]]
+
+    if valores.get("telefono_normalizado"):
+        condiciones.append(
+            Negocio.telefono_normalizado == valores["telefono_normalizado"]
+        )
+
+    if valores.get("fuente_id"):
+        condiciones.append(
+            and_(
+                Negocio.fuente == valores["fuente"],
+                Negocio.fuente_id == valores["fuente_id"],
+            )
+        )
+
+    return db.scalars(select(Negocio).where(or_(*condiciones))).first()
+
+
+def crear_negocio(db: Session, datos: NegocioCrear) -> Negocio:
+    """Guarda el negocio y le crea automáticamente su prospecto en estado 'nuevo'."""
+    negocio = Negocio(**preparar_valores(datos))
+    db.add(negocio)
+    db.flush()  # obtiene el id sin confirmar la transacción
+
+    db.add(Prospecto(negocio_id=negocio.id, estado="nuevo"))
+
+    db.commit()
+    db.refresh(negocio)
+    return negocio
+
+
+def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
+    """Actualiza solo los campos enviados y recalcula la clave de duplicado."""
+    cambios = datos.model_dump(exclude_unset=True)
+
+    campos_simples = {
+        "nombre",
+        "categoria",
+        "direccion",
+        "ciudad",
+        "barrio",
+        "sitio_web",
+        "horarios",
+        "fuente",
+        "latitud",
+        "longitud",
+        "estado_analisis",
+        "potencial",
+        "notas",
+    }
+    for campo in campos_simples:
+        if campo in cambios:
+            setattr(negocio, campo, cambios[campo])
+
+    if "telefono" in cambios:
+        negocio.telefono = cambios["telefono"] or ""
+
+    if "fuente_id" in cambios:
+        negocio.fuente_id = cambios["fuente_id"] or None
+
+    # Recalcular con los valores definitivos del negocio.
+    negocio.telefono_normalizado = normalizar_telefono(negocio.telefono) or None
+    negocio.clave_unica = construir_clave_unica(
+        negocio.nombre, negocio.direccion, negocio.ciudad, negocio.telefono
+    )
+    negocio.texto_busqueda = construir_texto_busqueda(
+        negocio.nombre,
+        negocio.direccion,
+        negocio.ciudad,
+        negocio.barrio,
+        negocio.categoria,
+        negocio.telefono,
+        negocio.sitio_web,
+    )

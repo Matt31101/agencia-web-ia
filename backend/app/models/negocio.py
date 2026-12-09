@@ -1,0 +1,75 @@
+"""Tabla de negocios (MÓDULO B del proyecto)."""
+
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, Float, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+if TYPE_CHECKING:  # solo para que el editor entienda la relación
+    from app.models.prospecto import Prospecto
+
+
+def ahora() -> datetime:
+    """Fecha y hora actual (zona horaria UTC)."""
+    return datetime.now(timezone.utc)
+
+
+class Negocio(Base):
+    __tablename__ = "negocios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # --- Datos del negocio ---
+    nombre: Mapped[str] = mapped_column(String(200), index=True)
+    categoria: Mapped[str] = mapped_column(String(120), default="")
+    direccion: Mapped[str] = mapped_column(String(300), default="")
+    ciudad: Mapped[str] = mapped_column(String(120), default="", index=True)
+    barrio: Mapped[str] = mapped_column(String(120), default="")
+    telefono: Mapped[str] = mapped_column(String(60), default="")
+    sitio_web: Mapped[str] = mapped_column(String(300), default="")
+    latitud: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitud: Mapped[float | None] = mapped_column(Float, nullable=True)
+    horarios: Mapped[str] = mapped_column(Text, default="")
+
+    # --- Origen del dato ---
+    fuente: Mapped[str] = mapped_column(String(80), default="manual")
+    fuente_id: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+
+    # --- Análisis ---
+    estado_analisis: Mapped[str] = mapped_column(
+        String(40), default="pendiente", index=True
+    )
+    potencial: Mapped[str] = mapped_column(
+        String(20), default="desconocido", index=True
+    )
+    notas: Mapped[str] = mapped_column(Text, default="")
+
+    # --- Búsqueda y control de duplicados (los calcula el sistema) ---
+    # Todo el contenido en minúsculas y sin tildes, para buscar rápido.
+    texto_busqueda: Mapped[str] = mapped_column(Text, default="", index=True)
+    clave_unica: Mapped[str] = mapped_column(String(400), unique=True)
+    telefono_normalizado: Mapped[str | None] = mapped_column(
+        String(30), unique=True, nullable=True, index=True
+    )
+
+    # --- Fechas ---
+    fecha_recopilacion: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=ahora
+    )
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    actualizado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=ahora, onupdate=ahora
+    )
+
+    # Un negocio tiene un solo prospecto (su ficha de venta).
+    prospecto: Mapped["Prospecto | None"] = relationship(
+        back_populates="negocio",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    def __repr__(self) -> str:  # ayuda al depurar
+        return f"<Negocio id={self.id} nombre={self.nombre!r}>"

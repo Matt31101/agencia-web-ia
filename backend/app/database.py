@@ -1,7 +1,4 @@
-"""Conexión a la base de datos (SQLite ahora, PostgreSQL en el futuro).
-
-En la ETAPA 3 se añadirán las tablas. Aquí solo dejamos la conexión lista.
-"""
+"""Conexión a la base de datos (SQLite ahora, PostgreSQL en el futuro)."""
 
 from collections.abc import Generator
 
@@ -24,6 +21,17 @@ SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 class Base(DeclarativeBase):
     """Clase base de la que heredarán todas las tablas."""
+
+
+def crear_tablas() -> None:
+    """Crea las tablas que falten. Se ejecuta al arrancar el servidor.
+
+    Es seguro ejecutarlo muchas veces: solo crea lo que no existe y nunca borra
+    datos.
+    """
+    from app import models  # noqa: F401  (registra las tablas)
+
+    Base.metadata.create_all(bind=engine)
 
 
 def get_db() -> Generator[Session, None, None]:

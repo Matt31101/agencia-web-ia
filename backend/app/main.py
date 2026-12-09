@@ -1,20 +1,34 @@
-"""Punto de entrada del backend.
+r"""Punto de entrada del backend.
 
 Para arrancar el servidor (desde la carpeta backend\ con el entorno activado):
 
     uvicorn app.main:app --reload
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import health
+from app.database import crear_tablas
+from app.migraciones import aplicar_migraciones
+from app.routers import health, negocios, prospectos
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Al arrancar: crea las tablas que falten y aplica migraciones suaves."""
+    crear_tablas()
+    aplicar_migraciones()
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="API de la agencia web automatizada con inteligencia artificial.",
+    lifespan=lifespan,
 )
 
 # Permite que el frontend (http://localhost:5173) llame a esta API.
@@ -27,6 +41,8 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(negocios.router)
+app.include_router(prospectos.router)
 
 
 @app.get("/", tags=["sistema"])

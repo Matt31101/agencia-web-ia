@@ -66,11 +66,52 @@ Debes ver **"Backend conectado"** en verde.
 Copia `backend\.env.example` a `backend\.env` y rellena las claves cuando lleguen
 las etapas de IA y buscador. El archivo `.env` nunca se sube a Git.
 
+## Base de datos
+
+SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend.
+
+- `negocios` → los datos de cada negocio (MÓDULO B).
+- `prospectos` → la ficha comercial de cada negocio (MÓDULO F), 1 por negocio.
+
+**Duplicados:** un negocio se rechaza si coincide el nombre + dirección (sin
+tildes ni mayúsculas), el teléfono (normalizado) o el identificador externo de
+la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
+
+**Migraciones:** si más adelante agregamos una columna, se declara en
+`backend/app/migraciones.py` y se aplica sola al arrancar, sin borrar datos.
+
+## API principal
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/api/ping` | Comprobar que el backend vive |
+| GET | `/api/salud` | Comprobar base de datos + conteos |
+| GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `categoria`, `ciudad`, `potencial`, `estado_analisis`) |
+| POST | `/api/negocios` | Crear (rechaza duplicados con 409) |
+| POST | `/api/negocios/datos-ejemplo` | Cargar 5 negocios de prueba |
+| GET | `/api/negocios/{id}` | Detalle |
+| PATCH | `/api/negocios/{id}` | Editar |
+| DELETE | `/api/negocios/{id}` | Borrar (y su prospecto) |
+| GET | `/api/prospectos` | Listar prospectos (`?estado=`) |
+| GET | `/api/prospectos/estados` | Estados válidos |
+| PATCH | `/api/prospectos/{id}` | Cambiar estado, precio, notas |
+
+Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
+
+## Pruebas automáticas
+
+Con el backend arrancado:
+
+```powershell
+cd C:\Users\Usuario\agencia-web
+.\pruebas\prueba-etapa3.ps1
+```
+
 ## Etapas
 
 - [x] 1. Entorno instalado y verificado
 - [x] 2. Estructura del proyecto y conexión frontend ↔ backend
-- [ ] 3. Backend y base de datos (tablas)
+- [x] 3. Backend y base de datos (tablas `negocios` y `prospectos`)
 - [ ] 4. Buscador de negocios
 - [ ] 5. Inteligencia artificial
 - [ ] 6. Generador de páginas web
