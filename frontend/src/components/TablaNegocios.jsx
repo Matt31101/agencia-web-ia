@@ -78,6 +78,69 @@ function BadgeFuente({ fuente }) {
   )
 }
 
+function PuntajeOportunidad({ valor }) {
+  if (valor == null) {
+    return (
+      <span className="whitespace-nowrap text-xs text-slate-600">
+        Sin analizar
+      </span>
+    )
+  }
+
+  const clase =
+    valor >= 70
+      ? 'bg-rose-500/15 text-rose-200 ring-rose-500/30'
+      : valor >= 40
+        ? 'bg-amber-500/15 text-amber-200 ring-amber-500/30'
+        : 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/30'
+
+  return (
+    <span
+      className={`inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-xs font-semibold ring-1 ring-inset ${clase}`}
+      title="Puntaje de oportunidad del último informe"
+    >
+      <span className="text-sm tabular-nums">{valor}</span>
+      <span className="text-[10px] font-normal opacity-70">/100</span>
+    </span>
+  )
+}
+
+function BotonAnalisis({ negocio, onAnalizar }) {
+  const tieneInforme = negocio.puntaje_oportunidad != null
+
+  return (
+    <button
+      type="button"
+      onClick={() => onAnalizar?.(negocio)}
+      aria-label={
+        tieneInforme
+          ? `Ver el informe de ${negocio.nombre}`
+          : `Analizar ${negocio.nombre} con IA`
+      }
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
+        tieneInforme
+          ? 'border border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+          : 'bg-indigo-500/15 text-indigo-200 ring-1 ring-inset ring-indigo-500/30 hover:bg-indigo-500/25'
+      }`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        className="h-3.5 w-3.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {tieneInforme ? 'Ver informe' : 'Analizar'}
+    </button>
+  )
+}
+
 function EnlaceWeb({ url }) {
   if (!url) return null
   return (
@@ -105,7 +168,7 @@ function Cargando() {
   )
 }
 
-export default function TablaNegocios({ negocios, cargando }) {
+export default function TablaNegocios({ negocios, cargando, onAnalizar }) {
   if (cargando) return <Cargando />
 
   if (!negocios.length) {
@@ -126,8 +189,8 @@ export default function TablaNegocios({ negocios, cargando }) {
 
   return (
     <>
-      {/* Escritorio: tabla */}
-      <div className="hidden overflow-x-auto md:block">
+      {/* Escritorio: tabla (desde 1024 px, para que la tablet use tarjetas) */}
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-500">
@@ -135,7 +198,8 @@ export default function TablaNegocios({ negocios, cargando }) {
               <th className="py-3 pr-4 font-medium">Ubicación</th>
               <th className="py-3 pr-4 font-medium">Contacto</th>
               <th className="py-3 pr-4 font-medium">Web</th>
-              <th className="py-3 font-medium">Potencial</th>
+              <th className="py-3 pr-4 font-medium">Potencial</th>
+              <th className="py-3 font-medium">Análisis IA</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
@@ -168,8 +232,14 @@ export default function TablaNegocios({ negocios, cargando }) {
                     <EnlaceWeb url={negocio.sitio_web} />
                   </div>
                 </td>
-                <td className="py-3.5">
+                <td className="py-3.5 pr-4">
                   <BadgePotencial valor={negocio.potencial} />
+                </td>
+                <td className="py-3.5">
+                  <div className="flex items-center gap-2">
+                    <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
+                    <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -177,8 +247,8 @@ export default function TablaNegocios({ negocios, cargando }) {
         </table>
       </div>
 
-      {/* Móvil: tarjetas */}
-      <ul className="space-y-3 md:hidden">
+      {/* Móvil y tablet: tarjetas */}
+      <ul className="space-y-3 lg:hidden">
         {negocios.map((negocio) => (
           <li
             key={negocio.id}
@@ -212,6 +282,13 @@ export default function TablaNegocios({ negocios, cargando }) {
                 </span>
               )}
               <EnlaceWeb url={negocio.sitio_web} />
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-3">
+              <div className="flex items-center gap-2">
+                <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
+              </div>
+              <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
             </div>
           </li>
         ))}

@@ -73,7 +73,7 @@ Comprobar 'Existe la categoria Restaurante' (@($cats.Cuerpo.categorias) -contain
 $antes = Pedir 'GET' '/api/negocios?limite=500'
 $cantidadAntes = @($antes.Cuerpo).Count
 
-$cuerpoSim = '{"ciudad":"Buenos Aires","barrio":"Palermo","categoria":"Gimnasio","radio_km":1,"cantidad":5,"simular":true}'
+$cuerpoSim = '{"ciudad":"Montevideo","barrio":"Pocitos","categoria":"Gimnasio","radio_km":1,"cantidad":5,"simular":true}'
 $sim1 = Pedir 'POST' '/api/busqueda' $cuerpoSim
 Comprobar 'La simulacion devuelve modo "simulacion"' ($sim1.Cuerpo.modo -eq 'simulacion') "modo=$($sim1.Cuerpo.modo)"
 Comprobar 'La simulacion encuentra negocios' ($sim1.Cuerpo.encontrados -eq 5) "encontrados=$($sim1.Cuerpo.encontrados)"
@@ -87,10 +87,10 @@ $delta = $cantidadDespues - $cantidadAntes
 Comprobar 'Los negocios simulados quedaron guardados una sola vez' ($delta -eq [int]$sim1.Cuerpo.nuevos) "antes=$cantidadAntes despues=$cantidadDespues nuevos=$($sim1.Cuerpo.nuevos)"
 
 # --- 3. Validacion de datos ---
-$malo = Pedir 'POST' '/api/busqueda' '{"ciudad":"Buenos Aires","categoria":"Restaurante","radio_km":0,"cantidad":10}'
+$malo = Pedir 'POST' '/api/busqueda' '{"ciudad":"Montevideo","categoria":"Restaurante","radio_km":0,"cantidad":10}'
 Comprobar 'Un radio de 0 km es rechazado (422)' ($malo.Codigo -eq 422) "Codigo: $($malo.Codigo)"
 
-$excesivo = Pedir 'POST' '/api/busqueda' '{"ciudad":"Buenos Aires","categoria":"Restaurante","radio_km":50,"cantidad":500}'
+$excesivo = Pedir 'POST' '/api/busqueda' '{"ciudad":"Montevideo","categoria":"Restaurante","radio_km":50,"cantidad":500}'
 Comprobar 'Un radio/cantidad exagerados son rechazados (422)' ($excesivo.Codigo -eq 422) "Codigo: $($excesivo.Codigo)"
 
 # --- 4. Lugar inexistente (error controlado) ---
@@ -102,7 +102,7 @@ if ($lugarFalso.Cuerpo.detail.mensaje) {
 
 # --- 5. Busqueda REAL en OpenStreetMap ---
 Write-Host "          (consultando OpenStreetMap real, puede tardar...)" -ForegroundColor DarkGray
-$real = Pedir 'POST' '/api/busqueda' '{"ciudad":"Buenos Aires","barrio":"Palermo","categoria":"Panadería","radio_km":0.5,"cantidad":3,"simular":false}'
+$real = Pedir 'POST' '/api/busqueda' '{"ciudad":"Montevideo","barrio":"Pocitos","categoria":"Panadería","radio_km":0.5,"cantidad":3,"simular":false}'
 $realOk = ($real.Codigo -eq 200 -and $real.Cuerpo.modo -eq 'openstreetmap')
 if ($real.Codigo -eq 502) {
     $script:omitidas++

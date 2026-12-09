@@ -23,20 +23,25 @@ def normalizar_texto(texto: str | None) -> str:
 
 
 def normalizar_telefono(telefono: str | None) -> str:
-    """Deja solo los dígitos y quita el prefijo internacional de Argentina.
+    """Deja solo los dígitos y quita el prefijo internacional.
 
-    "+54 9 11 5555-1001" y "011 5555 1001" quedan como "1155551001" (o similar),
-    de modo que se reconocen como el mismo número.
+    Acepta Uruguay (598) y Argentina (54), porque la base puede tener datos de
+    ambos países. "+598 99 123 456" y "099 123 456" quedan como "99123456", de
+    modo que se reconocen como el mismo número.
     """
     if not telefono:
         return ""
 
     digitos = re.sub(r"\D", "", telefono)
-    if len(digitos) > 10:
-        if digitos.startswith("54"):
-            digitos = digitos[2:]
-        if digitos.startswith("0"):
-            digitos = digitos[1:]
+
+    for prefijo in ("598", "54"):
+        if digitos.startswith(prefijo) and len(digitos) > 10:
+            digitos = digitos[len(prefijo):]
+            break
+
+    if digitos.startswith("0") and len(digitos) >= 9:
+        digitos = digitos[1:]
+
     return digitos
 
 

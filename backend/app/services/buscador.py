@@ -15,6 +15,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.negocio import Negocio
 from app.schemas.busqueda import BusquedaEntrada
 from app.schemas.negocio import NegocioCrear
@@ -86,8 +87,8 @@ def geocodificar(ciudad: str, barrio: str) -> tuple[float, float, str]:
     """Devuelve (latitud, longitud, nombre del lugar encontrado)."""
     intentos = []
     if barrio.strip():
-        intentos.append(f"{barrio.strip()}, {ciudad.strip()}, Argentina")
-    intentos.append(f"{ciudad.strip()}, Argentina")
+        intentos.append(f"{barrio.strip()}, {ciudad.strip()}, {settings.pais}")
+    intentos.append(f"{ciudad.strip()}, {settings.pais}")
 
     for consulta in intentos:
         try:
@@ -115,7 +116,7 @@ def geocodificar(ciudad: str, barrio: str) -> tuple[float, float, str]:
 
     raise ErrorBuscador(
         f"No se encontró el lugar '{barrio or ciudad}'. "
-        "Prueba escribiendo solo la ciudad (por ejemplo: Buenos Aires)."
+        "Prueba escribiendo solo la ciudad (por ejemplo: Montevideo)."
     )
 
 
@@ -292,7 +293,7 @@ def resultados_simulados(datos: BusquedaEntrada, lat: float, lon: float) -> list
                 "barrio": datos.barrio,
                 # El bloque por categoría evita que dos rubros compartan teléfono
                 # (la deduplicación por teléfono es correcta y los rechazaría).
-                "telefono": f"+54 11 5555-{3000 + codigo_categoria * 100 + indice}",
+                "telefono": f"+598 99 {300 + codigo_categoria * 10:03d} {indice:03d}",
                 "sitio_web": f"https://{normalizar_texto(nombre).replace(' ', '-')}.example.com"
                 if tiene_web
                 else "",

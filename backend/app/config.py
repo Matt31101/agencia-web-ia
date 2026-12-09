@@ -30,12 +30,18 @@ class Settings(BaseSettings):
     # Orígenes que pueden llamar a la API (el frontend de Vite).
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
-    # Inteligencia artificial (se usa a partir de la ETAPA 5).
+    # Inteligencia artificial (ETAPA 5).
+    # "flash-lite-latest" es el alias más económico y siempre apunta a un modelo
+    # vigente: si Google retira uno, el alias sigue funcionando.
     gemini_api_key: str = ""
-    ai_model: str = "gemini-2.5-flash"
+    ai_model: str = "gemini-flash-lite-latest"
 
     # Buscador de negocios (ETAPA 4, opcional).
     google_places_api_key: str = ""
+
+    # País que se agrega a las búsquedas de OpenStreetMap. Cambialo si algún
+    # día prospectás en otro país (por ejemplo: Argentina).
+    pais: str = "Uruguay"
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

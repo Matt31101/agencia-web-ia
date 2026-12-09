@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import AnalisisModal from './AnalisisModal'
 import StarBorder from './reactbits/StarBorder/StarBorder'
 import TablaNegocios from './TablaNegocios'
 import TarjetaSpotlight from './TarjetaSpotlight'
@@ -15,8 +16,8 @@ const RADIOS = [
 const CANTIDADES = [10, 20, 30, 50]
 
 const FORMULARIO_INICIAL = {
-  ciudad: 'Buenos Aires',
-  barrio: 'Palermo',
+  ciudad: 'Montevideo',
+  barrio: 'Pocitos',
   categoria: 'Restaurante',
   radio_km: 1,
   cantidad: 20,
@@ -45,6 +46,7 @@ export default function Buscador() {
   const [error, setError] = useState('')
   const [negocios, setNegocios] = useState([])
   const [cargandoLista, setCargandoLista] = useState(true)
+  const [negocioAbierto, setNegocioAbierto] = useState(null)
 
   async function cargarNegocios() {
     setCargandoLista(true)
@@ -92,13 +94,20 @@ export default function Buscador() {
 
   const sinWeb = negocios.filter((negocio) => !negocio.sitio_web).length
   const conWeb = negocios.length - sinWeb
+  const analizados = negocios.filter(
+    (negocio) => negocio.puntaje_oportunidad != null,
+  ).length
   const esSimulacion = resultado?.modo === 'simulacion'
 
   const estadisticas = [
     { etiqueta: 'En tu base', valor: negocios.length, tono: 'text-slate-100' },
     { etiqueta: 'Sin web', valor: sinWeb, tono: 'text-rose-300' },
     { etiqueta: 'Con web', valor: conWeb, tono: 'text-emerald-300' },
-    { etiqueta: 'Rubros', valor: categorias.length, tono: 'text-indigo-300' },
+    {
+      etiqueta: 'Analizados',
+      valor: analizados,
+      tono: 'text-indigo-300',
+    },
   ]
 
   return (
@@ -171,7 +180,7 @@ export default function Buscador() {
               value={formulario.barrio}
               onChange={(e) => cambiar('barrio', e.target.value)}
               maxLength={120}
-              placeholder="Palermo, San Telmo..."
+              placeholder="Pocitos, Centro, Malvín..."
             />
           </Campo>
 
@@ -331,9 +340,21 @@ export default function Buscador() {
         </div>
 
         <div aria-busy={cargandoLista}>
-          <TablaNegocios negocios={negocios} cargando={cargandoLista} />
+          <TablaNegocios
+            negocios={negocios}
+            cargando={cargandoLista}
+            onAnalizar={setNegocioAbierto}
+          />
         </div>
       </TarjetaSpotlight>
+
+      {negocioAbierto && (
+        <AnalisisModal
+          negocio={negocioAbierto}
+          onCerrar={() => setNegocioAbierto(null)}
+          onActualizado={cargarNegocios}
+        />
+      )}
     </div>
   )
 }

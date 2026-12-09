@@ -68,9 +68,13 @@ Debes ver **"Backend conectado"** en verde.
 
 ## Configuración y secretos
 
-Copia `backend\.env.example` a `backend\.env` y rellena las claves cuando llegue
-la etapa de IA. El buscador de OpenStreetMap ya funciona sin claves ni tarjeta.
-El archivo `.env` nunca se sube a Git.
+Copia `backend\.env.example` a `backend\.env` y completa `GEMINI_API_KEY` con tu
+clave gratuita de https://aistudio.google.com/apikey. El archivo `.env` nunca se
+sube a Git. OpenStreetMap funciona sin claves ni tarjeta.
+
+El país de las búsquedas se controla con `PAIS=Uruguay` (por defecto). La
+interfaz arranca en **Montevideo / Pocitos**; cambia la ciudad y el barrio cuando
+quieras prospectar otra zona.
 
 ## Base de datos
 
@@ -78,6 +82,7 @@ SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend.
 
 - `negocios` → los datos de cada negocio (MÓDULO B).
 - `prospectos` → la ficha comercial de cada negocio (MÓDULO F), 1 por negocio.
+- `analisis` → historial de informes de IA de cada negocio (MÓDULO C).
 
 **Duplicados:** un negocio se rechaza si coincide el nombre + dirección (sin
 tildes ni mayúsculas), el teléfono (normalizado) o el identificador externo de
@@ -103,8 +108,31 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | PATCH | `/api/prospectos/{id}` | Cambiar estado, precio, notas |
 | GET | `/api/busqueda/categorias` | Rubros disponibles para buscar |
 | POST | `/api/busqueda` | Buscar y guardar (OpenStreetMap o simulación) |
+| GET | `/api/analisis/estado` | Saber si la IA está configurada |
+| GET | `/api/negocios/{id}/analisis` | Historial de informes del negocio |
+| POST | `/api/negocios/{id}/analisis` | Auditar su web y generar un informe con IA |
 
 Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
+
+## Análisis con IA
+
+Cada informe combina dos partes:
+
+1. **Auditoría real de la web** (sin IA): si responde, HTTPS, velocidad, título y
+   descripción para Google, adaptación a celulares, WhatsApp, redes sociales,
+   medición de visitas, año de copyright e imágenes sin texto alternativo.
+2. **Lectura comercial con Gemini**: resumen, fortalezas, debilidades,
+   oportunidades, servicios recomendados, diseño ideal y precio sugerido.
+
+El modelo por defecto es `gemini-flash-lite-latest` (nivel gratuito, sin GPU).
+Si Google lo retira, el alias sigue apuntando a un modelo vigente. Los informes
+se guardan con historial: podés volver a analizar el mismo negocio cuando
+cambie su web. La IA nunca inventa datos: recibe la auditoría y el texto público
+de la portada, y si no hay web lo dice explícitamente.
+
+**Limitación conocida:** la auditoría lee el HTML inicial y no ejecuta
+JavaScript, así que no ve contenido cargado por scripts ni mide anuncios. Es una
+foto rápida y honesta, no una auditoría profesional.
 
 ## Pruebas automáticas
 
@@ -114,11 +142,13 @@ Con el backend arrancado:
 cd C:\Users\Usuario\agencia-web
 .\pruebas\prueba-etapa3.ps1
 .\pruebas\prueba-etapa4.ps1
+.\pruebas\prueba-etapa5.ps1
 ```
 
-La prueba de la etapa 4 consulta OpenStreetMap de verdad. Si los servidores
-públicos están saturados, esa comprobación se marca como **omitida** (no como
-fallo) y puedes reintentarla en un minuto o usar el modo simulación.
+La prueba de la etapa 4 consulta OpenStreetMap de verdad. La de la etapa 5 llama
+a Gemini de verdad. Si esos servicios externos están saturados, la comprobación
+se marca como **omitida** (no como fallo) y podés reintentarla en un minuto o
+usar el modo simulación en la etapa 4.
 
 ## Interfaz
 
@@ -136,7 +166,7 @@ fallo) y puedes reintentarla en un minuto o usar el modo simulación.
 - [x] 2. Estructura del proyecto y conexión frontend ↔ backend
 - [x] 3. Backend y base de datos (tablas `negocios` y `prospectos`)
 - [x] 4. Buscador de negocios (OpenStreetMap + modo simulación)
-- [ ] 5. Inteligencia artificial
+- [x] 5. Inteligencia artificial (auditoría web + informes con Gemini)
 - [ ] 6. Generador de páginas web
 - [ ] 7. Generador de propuestas
 - [ ] 8. Dashboard

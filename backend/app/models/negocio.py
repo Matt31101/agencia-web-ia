@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 if TYPE_CHECKING:  # solo para que el editor entienda la relación
+    from app.models.analisis import Analisis
     from app.models.prospecto import Prospecto
 
 
@@ -70,6 +71,24 @@ class Negocio(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+
+    # Historial de informes de IA, del más nuevo al más viejo.
+    analisis: Mapped[list["Analisis"]] = relationship(
+        back_populates="negocio",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="Analisis.id.desc()",
+    )
+
+    @property
+    def puntaje_oportunidad(self) -> int | None:
+        """Puntaje del último informe, o None si todavía no se analizó."""
+        return self.analisis[0].puntaje if self.analisis else None
+
+    @property
+    def fecha_analisis(self) -> datetime | None:
+        """Fecha del último informe, o None si todavía no se analizó."""
+        return self.analisis[0].creado_en if self.analisis else None
 
     def __repr__(self) -> str:  # ayuda al depurar
         return f"<Negocio id={self.id} nombre={self.nombre!r}>"

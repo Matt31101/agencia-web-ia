@@ -102,10 +102,12 @@ manualmente.
 - **Heurística provisional (etapas 4–5):** negocio sin web → potencial `alto`;
   con web → `desconocido` hasta el análisis de IA.
 - La búsqueda ignora tildes, mayúsculas y el orden de las palabras.
-- Los teléfonos se comparan solo por dígitos, quitando el prefijo 54 y el 0
-  inicial de Argentina.
-- Los datos de ejemplo (`fuente = "ejemplo"`) usan teléfonos 5555, inexistentes
-  en Argentina: no son negocios reales.
+- Los teléfonos se comparan solo por dígitos, quitando el prefijo internacional
+  (598 de Uruguay o 54 de Argentina) y el 0 inicial.
+- Los datos de ejemplo (`fuente = "ejemplo"`) usan teléfonos con bloque 555 de
+  ficción, que no pertenecen a negocios reales.
+- El país de las búsquedas se configura con `PAIS` en `backend/.env`
+  (por defecto `Uruguay`).
 
 ## 5. Límites legales y éticos (no negociables)
 

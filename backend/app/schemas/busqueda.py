@@ -8,7 +8,7 @@ from app.schemas.negocio import NegocioSalida
 
 
 class BusquedaEntrada(BaseModel):
-    ciudad: str = Field(default="Buenos Aires", min_length=1, max_length=120)
+    ciudad: str = Field(default="Montevideo", min_length=1, max_length=120)
     barrio: str = Field(default="", max_length=120)
     categoria: str = Field(default="Restaurante", max_length=120)
     radio_km: float = Field(default=1.5, gt=0, le=20)

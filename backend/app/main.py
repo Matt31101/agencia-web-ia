@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import crear_tablas
 from app.migraciones import aplicar_migraciones
-from app.routers import busqueda, health, negocios, prospectos
+from app.routers import analisis, busqueda, health, negocios, prospectos
 
 
 @asynccontextmanager
@@ -44,6 +44,7 @@ app.include_router(health.router)
 app.include_router(negocios.router)
 app.include_router(prospectos.router)
 app.include_router(busqueda.router)
+app.include_router(analisis.router)
 
 
 @app.get("/", tags=["sistema"])

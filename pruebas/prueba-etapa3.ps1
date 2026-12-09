@@ -103,8 +103,8 @@ $datosPrueba = @{
     nombre    = "Prueba Duplicados $marca"
     categoria = 'Test'
     direccion = 'Calle Falsa 123'
-    ciudad    = 'Buenos Aires'
-    telefono  = '+54 11 5555-' + $marca.Substring($marca.Length - 4)
+    ciudad    = 'Montevideo'
+    telefono  = '+598 99 555-' + $marca.Substring($marca.Length - 4)
     sitio_web = ''
 }
 $nuevo = Pedir 'POST' '/api/negocios' ($datosPrueba | ConvertTo-Json -Compress)
@@ -119,7 +119,7 @@ $datosDup2 = @{
     nombre    = '  ' + $datosPrueba.nombre.ToUpper() + ' '
     categoria = 'Test'
     direccion = 'calle falsa 123'
-    ciudad    = 'Buenos Aires'
+    ciudad    = 'Montevideo'
     telefono  = ''
     sitio_web = ''
 }
@@ -130,7 +130,7 @@ $datosDup3 = @{
     nombre    = 'Otro Nombre Distinto ' + $marca
     categoria = 'Test'
     direccion = 'Otra Calle 999'
-    ciudad    = 'Buenos Aires'
+    ciudad    = 'Montevideo'
     telefono  = $datosPrueba.telefono
     sitio_web = ''
 }

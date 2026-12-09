@@ -52,11 +52,15 @@ class NegocioActualizar(BaseModel):
 
 
 class NegocioSalida(NegocioBase):
-    """Lo que devuelve la API. Incluye id y fechas."""
+    """Lo que devuelve la API. Incluye id, fechas y el último análisis."""
 
     id: int
     fecha_recopilacion: datetime
     creado_en: datetime
     actualizado_en: datetime
+
+    # Se calculan desde la relación con los informes de IA.
+    puntaje_oportunidad: int | None = None
+    fecha_analisis: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

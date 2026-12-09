@@ -41,5 +41,9 @@ export const api = {
   categorias: () => pedir('/api/busqueda/categorias'),
   buscar: (datos) =>
     pedir('/api/busqueda', { method: 'POST', body: JSON.stringify(datos) }),
-  negocios: () => pedir('/api/negocios?limite=100'),
+  negocios: (limite = 100) => pedir(`/api/negocios?limite=${limite}`),
+  estadoIa: () => pedir('/api/analisis/estado'),
+  analisisDe: (negocioId) => pedir(`/api/negocios/${negocioId}/analisis`),
+  analizar: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/analisis`, { method: 'POST' }),
 }

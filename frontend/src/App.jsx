@@ -5,8 +5,8 @@ import ClickSpark from './components/reactbits/ClickSpark/ClickSpark'
 
 const SELLOS = [
   'OpenStreetMap gratis',
+  'Informes con IA',
   'Sin tarjeta',
-  'Guardado automático',
   'Duplicados bloqueados',
 ]
 
@@ -56,7 +56,7 @@ export default function App() {
                     Agencia Web IA
                   </p>
                   <p className="text-xs text-slate-500">
-                    Panel de prospección · Etapa 4
+                    Panel de prospección · Etapa 5
                   </p>
                 </div>
               </div>
@@ -98,9 +98,9 @@ export default function App() {
                 </span>
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-                Busca negocios reales por zona y rubro, guárdalos sin duplicados
-                y detecta al instante quiénes no tienen página web: tu mejor
-                oportunidad.
+                Busca negocios reales por zona y rubro, guardalos sin duplicados
+                y dejá que la IA audite su web: te dice qué mejorar, qué servicios
+                ofrecer y cuánto cobrar.
               </p>
             </div>
 
