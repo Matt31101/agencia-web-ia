@@ -62,10 +62,15 @@ Genera un **informe individual**.
 ### D. Generador de páginas web
 
 - Una página personalizada por negocio, responsive, moderna y profesional.
-- Ejemplos por rubro: restaurantes (menú, reservas, ubicación), inmobiliarias
-  (propiedades, filtros, formularios), barberías (servicios, reservas),
-  gimnasios (planes, horarios), tiendas (catálogo, contacto).
+- Plantillas determinísticas por rubro: gastronomía (menú, reservas), inmobiliaria
+  (propiedades, filtros, formularios), barbería (servicios, reservas), gimnasio
+  (planes, horarios), tienda (catálogo, contacto) y servicios como respaldo.
+- Usa los datos públicos del negocio y, si existe, su último informe de IA.
 - Cada página debe poder **visualizarse antes de publicarse**.
+- La vista previa lleva un aviso visible y contenidos de ejemplo; no se inventan
+  precios, platos ni propiedades.
+- Cada regeneración crea una versión nueva y conserva las anteriores.
+- El HTML se puede descargar. **No existe publicación automática.**
 
 ### E. Generador de propuestas
 
@@ -101,6 +106,12 @@ manualmente.
   como dato de prueba no real.
 - **Heurística provisional (etapas 4–5):** negocio sin web → potencial `alto`;
   con web → `desconocido` hasta el análisis de IA.
+- **Rubros de página:** `gastronomia`, `inmobiliaria`, `barberia`, `gimnasio`,
+  `tienda` y `servicios` (respaldo). Se detectan desde la categoría del negocio.
+- **Versiones de página:** la tabla `paginas` guarda el HTML; el negocio expone
+  la última con `pagina_id` y `fecha_pagina`. Borrar el negocio borra sus páginas.
+- La generación de páginas no consume IA ni servicios externos: es local,
+  determinística y gratuita.
 - La búsqueda ignora tildes, mayúsculas y el orden de las palabras.
 - Los teléfonos se comparan solo por dígitos, quitando el prefijo internacional
   (598 de Uruguay o 54 de Argentina) y el 0 inicial.

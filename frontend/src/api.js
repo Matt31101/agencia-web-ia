@@ -46,4 +46,11 @@ export const api = {
   analisisDe: (negocioId) => pedir(`/api/negocios/${negocioId}/analisis`),
   analizar: (negocioId) =>
     pedir(`/api/negocios/${negocioId}/analisis`, { method: 'POST' }),
+  estadoPaginas: () => pedir('/api/paginas/estado'),
+  paginasDe: (negocioId) => pedir(`/api/negocios/${negocioId}/paginas`),
+  generarPagina: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/pagina`, { method: 'POST' }),
+  urlVistaPagina: (paginaId) => `${API_URL}/api/paginas/${paginaId}/vista`,
+  urlDescargaPagina: (paginaId) =>
+    `${API_URL}/api/paginas/${paginaId}/descargar`,
 }

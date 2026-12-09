@@ -141,6 +141,40 @@ function BotonAnalisis({ negocio, onAnalizar }) {
   )
 }
 
+function BotonPagina({ negocio, onPagina }) {
+  const tienePagina = negocio.pagina_id != null
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPagina?.(negocio)}
+      aria-label={
+        tienePagina
+          ? `Ver la página de demostración de ${negocio.nombre}`
+          : `Generar una página de demostración para ${negocio.nombre}`
+      }
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
+        tienePagina
+          ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+          : 'border border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
+      }`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        className="h-3.5 w-3.5"
+        aria-hidden="true"
+      >
+        <rect x="3" y="4" width="18" height="16" rx="2.5" />
+        <path d="M3 9h18M7 6.5h.01M10 6.5h.01" strokeLinecap="round" />
+      </svg>
+      {tienePagina ? 'Ver demo' : 'Generar demo'}
+    </button>
+  )
+}
+
 function EnlaceWeb({ url }) {
   if (!url) return null
   return (
@@ -168,7 +202,12 @@ function Cargando() {
   )
 }
 
-export default function TablaNegocios({ negocios, cargando, onAnalizar }) {
+export default function TablaNegocios({
+  negocios,
+  cargando,
+  onAnalizar,
+  onPagina,
+}) {
   if (cargando) return <Cargando />
 
   if (!negocios.length) {
@@ -199,7 +238,7 @@ export default function TablaNegocios({ negocios, cargando, onAnalizar }) {
               <th className="py-3 pr-4 font-medium">Contacto</th>
               <th className="py-3 pr-4 font-medium">Web</th>
               <th className="py-3 pr-4 font-medium">Potencial</th>
-              <th className="py-3 font-medium">Análisis IA</th>
+              <th className="py-3 font-medium">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
@@ -236,9 +275,12 @@ export default function TablaNegocios({ negocios, cargando, onAnalizar }) {
                   <BadgePotencial valor={negocio.potencial} />
                 </td>
                 <td className="py-3.5">
-                  <div className="flex items-center gap-2">
-                    <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
-                    <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="flex items-center gap-2">
+                      <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
+                      <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
+                    </div>
+                    <BotonPagina negocio={negocio} onPagina={onPagina} />
                   </div>
                 </td>
               </tr>
@@ -284,11 +326,14 @@ export default function TablaNegocios({ negocios, cargando, onAnalizar }) {
               <EnlaceWeb url={negocio.sitio_web} />
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-800/70 pt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-3">
               <div className="flex items-center gap-2">
                 <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
               </div>
-              <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
+                <BotonPagina negocio={negocio} onPagina={onPagina} />
+              </div>
             </div>
           </li>
         ))}

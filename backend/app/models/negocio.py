@@ -10,6 +10,7 @@ from app.database import Base
 
 if TYPE_CHECKING:  # solo para que el editor entienda la relación
     from app.models.analisis import Analisis
+    from app.models.pagina import Pagina
     from app.models.prospecto import Prospecto
 
 
@@ -80,6 +81,14 @@ class Negocio(Base):
         order_by="Analisis.id.desc()",
     )
 
+    # Historial de páginas generadas, de la más nueva a la más vieja.
+    paginas: Mapped[list["Pagina"]] = relationship(
+        back_populates="negocio",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="Pagina.id.desc()",
+    )
+
     @property
     def puntaje_oportunidad(self) -> int | None:
         """Puntaje del último informe, o None si todavía no se analizó."""
@@ -89,6 +98,16 @@ class Negocio(Base):
     def fecha_analisis(self) -> datetime | None:
         """Fecha del último informe, o None si todavía no se analizó."""
         return self.analisis[0].creado_en if self.analisis else None
+
+    @property
+    def pagina_id(self) -> int | None:
+        """Id de la última página generada, o None si todavía no hay."""
+        return self.paginas[0].id if self.paginas else None
+
+    @property
+    def fecha_pagina(self) -> datetime | None:
+        """Fecha de la última página generada, o None si todavía no hay."""
+        return self.paginas[0].creado_en if self.paginas else None
 
     def __repr__(self) -> str:  # ayuda al depurar
         return f"<Negocio id={self.id} nombre={self.nombre!r}>"

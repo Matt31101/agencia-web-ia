@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import AnalisisModal from './AnalisisModal'
+import PaginaModal from './PaginaModal'
 import StarBorder from './reactbits/StarBorder/StarBorder'
 import TablaNegocios from './TablaNegocios'
 import TarjetaSpotlight from './TarjetaSpotlight'
@@ -47,6 +48,8 @@ export default function Buscador() {
   const [negocios, setNegocios] = useState([])
   const [cargandoLista, setCargandoLista] = useState(true)
   const [negocioAbierto, setNegocioAbierto] = useState(null)
+  const [negocioPagina, setNegocioPagina] = useState(null)
+  const [totalPaginas, setTotalPaginas] = useState(0)
 
   async function cargarNegocios() {
     setCargandoLista(true)
@@ -59,12 +62,22 @@ export default function Buscador() {
     }
   }
 
+  async function cargarPaginas() {
+    try {
+      const datos = await api.estadoPaginas()
+      setTotalPaginas(datos.total)
+    } catch {
+      /* la métrica es secundaria: no bloquea el resto de la pantalla */
+    }
+  }
+
   useEffect(() => {
     api
       .categorias()
       .then((datos) => setCategorias(datos.categorias))
       .catch((fallo) => setError(fallo.message))
     cargarNegocios()
+    cargarPaginas()
   }, [])
 
   function cambiar(campo, valor) {
@@ -108,6 +121,11 @@ export default function Buscador() {
       valor: analizados,
       tono: 'text-indigo-300',
     },
+    {
+      etiqueta: 'Páginas demo',
+      valor: totalPaginas,
+      tono: 'text-cyan-300',
+    },
   ]
 
   return (
@@ -115,7 +133,7 @@ export default function Buscador() {
       {/* ---------- Resumen rápido ---------- */}
       <section
         aria-label="Resumen de tu base de negocios"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
       >
         {estadisticas.map((dato) => (
           <div
@@ -344,6 +362,7 @@ export default function Buscador() {
             negocios={negocios}
             cargando={cargandoLista}
             onAnalizar={setNegocioAbierto}
+            onPagina={setNegocioPagina}
           />
         </div>
       </TarjetaSpotlight>
@@ -353,6 +372,17 @@ export default function Buscador() {
           negocio={negocioAbierto}
           onCerrar={() => setNegocioAbierto(null)}
           onActualizado={cargarNegocios}
+        />
+      )}
+
+      {negocioPagina && (
+        <PaginaModal
+          negocio={negocioPagina}
+          onCerrar={() => setNegocioPagina(null)}
+          onActualizado={() => {
+            cargarNegocios()
+            cargarPaginas()
+          }}
         />
       )}
     </div>

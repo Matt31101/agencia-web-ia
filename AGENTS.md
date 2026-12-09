@@ -30,11 +30,11 @@ En reglas de negocio y datos manda siempre `docs/producto.md`.
 
 ```
 backend/app/    main.py · config.py · database.py · migraciones.py · constantes.py
-  routers/      health · negocios · prospectos · busqueda · analisis
-  models/       negocio · prospecto · analisis
+  routers/      health · negocios · prospectos · busqueda · analisis · paginas
+  models/       negocio · prospecto · analisis · pagina
   schemas/      validación Pydantic
   services/     normalizacion · negocios · buscador · datos_ejemplo ·
-                analista · auditoria_web
+                analista · auditoria_web · generador_web
 frontend/src/   App.jsx · api.js · components/
 datos/          agencia.db (no se versiona)
 pruebas/        scripts PowerShell de verificación
@@ -48,7 +48,7 @@ pruebas/        scripts PowerShell de verificación
 - Frontend: `cd frontend` → `npm run dev` → http://localhost:5173
 - Compilar frontend: `cd frontend` → `npm run build`
 - Verificar: backend arriba → `.\pruebas\prueba-etapa3.ps1`,
-  `prueba-etapa4.ps1` y `prueba-etapa5.ps1` (scripts, no un framework).
+  `prueba-etapa4.ps1`, `prueba-etapa5.ps1` y `prueba-etapa6.ps1`.
 - Documentación interactiva de la API: http://127.0.0.1:8000/docs
 
 ## Flujo

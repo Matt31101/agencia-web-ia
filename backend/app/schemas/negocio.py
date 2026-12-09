@@ -63,4 +63,8 @@ class NegocioSalida(NegocioBase):
     puntaje_oportunidad: int | None = None
     fecha_analisis: datetime | None = None
 
+    # Se calculan desde la relación con las páginas generadas.
+    pagina_id: int | None = None
+    fecha_pagina: datetime | None = None
+
     model_config = ConfigDict(from_attributes=True)

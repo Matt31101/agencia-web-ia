@@ -83,6 +83,7 @@ SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend.
 - `negocios` → los datos de cada negocio (MÓDULO B).
 - `prospectos` → la ficha comercial de cada negocio (MÓDULO F), 1 por negocio.
 - `analisis` → historial de informes de IA de cada negocio (MÓDULO C).
+- `paginas` → versiones HTML de las páginas de demostración (MÓDULO D).
 
 **Duplicados:** un negocio se rechaza si coincide el nombre + dirección (sin
 tildes ni mayúsculas), el teléfono (normalizado) o el identificador externo de
@@ -102,7 +103,7 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | POST | `/api/negocios/datos-ejemplo` | Cargar 5 negocios de prueba |
 | GET | `/api/negocios/{id}` | Detalle |
 | PATCH | `/api/negocios/{id}` | Editar |
-| DELETE | `/api/negocios/{id}` | Borrar (y su prospecto) |
+| DELETE | `/api/negocios/{id}` | Borrar (y su prospecto, análisis y páginas) |
 | GET | `/api/prospectos` | Listar prospectos (`?estado=`) |
 | GET | `/api/prospectos/estados` | Estados válidos |
 | PATCH | `/api/prospectos/{id}` | Cambiar estado, precio, notas |
@@ -111,6 +112,11 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | GET | `/api/analisis/estado` | Saber si la IA está configurada |
 | GET | `/api/negocios/{id}/analisis` | Historial de informes del negocio |
 | POST | `/api/negocios/{id}/analisis` | Auditar su web y generar un informe con IA |
+| GET | `/api/paginas/estado` | Contar las páginas generadas |
+| GET | `/api/negocios/{id}/paginas` | Historial de versiones del negocio |
+| POST | `/api/negocios/{id}/pagina` | Generar una versión nueva de su página |
+| GET | `/api/paginas/{id}/vista` | Ver el HTML de una versión |
+| GET | `/api/paginas/{id}/descargar` | Descargar el HTML de una versión |
 
 Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
 
@@ -134,6 +140,29 @@ de la portada, y si no hay web lo dice explícitamente.
 JavaScript, así que no ve contenido cargado por scripts ni mide anuncios. Es una
 foto rápida y honesta, no una auditoría profesional.
 
+## Páginas web de demostración
+
+El botón **Generar demo** de la tabla (o de las tarjetas en el celular) crea una
+página HTML con los datos públicos del negocio. No le pide el HTML a la IA: usa
+una plantilla determinística según el rubro (gastronomía, inmobiliaria, barbería,
+gimnasio, tienda o servicios) y, si existe, aprovecha el último informe de IA para
+los textos comerciales. La vista previa se muestra en un iframe y **nunca se
+publica en internet**.
+
+- **Generar página** crea la primera versión; **Volver a generar** guarda una
+  versión nueva sin borrar la anterior. El negocio apunta siempre a la última.
+- **Descargar HTML** baja un archivo autocontenido, responsive y sin JavaScript.
+- El aviso **Vista previa** y los textos de ejemplo evitan que se confunda con
+  una web ya publicada.
+- Si faltan teléfono, horarios o dirección, esos bloques se omiten; no se dejan
+  enlaces vacíos.
+- Todos los datos se escapan antes de entrar al HTML, incluso un nombre con
+  `<script>`.
+
+El historial queda en la tabla `paginas`. Borrar un negocio también borra sus
+páginas, análisis y prospecto. La página no se puede editar a mano todavía: eso
+queda para una etapa posterior.
+
 ## Pruebas automáticas
 
 Con el backend arrancado:
@@ -143,12 +172,14 @@ cd C:\Users\Usuario\agencia-web
 .\pruebas\prueba-etapa3.ps1
 .\pruebas\prueba-etapa4.ps1
 .\pruebas\prueba-etapa5.ps1
+.\pruebas\prueba-etapa6.ps1
 ```
 
 La prueba de la etapa 4 consulta OpenStreetMap de verdad. La de la etapa 5 llama
 a Gemini de verdad. Si esos servicios externos están saturados, la comprobación
 se marca como **omitida** (no como fallo) y podés reintentarla en un minuto o
-usar el modo simulación en la etapa 4.
+usar el modo simulación en la etapa 4. La etapa 6 es local y determinística: no
+depende de internet.
 
 ## Interfaz
 
@@ -167,7 +198,7 @@ usar el modo simulación en la etapa 4.
 - [x] 3. Backend y base de datos (tablas `negocios` y `prospectos`)
 - [x] 4. Buscador de negocios (OpenStreetMap + modo simulación)
 - [x] 5. Inteligencia artificial (auditoría web + informes con Gemini)
-- [ ] 6. Generador de páginas web
+- [x] 6. Generador de páginas web
 - [ ] 7. Generador de propuestas
 - [ ] 8. Dashboard
 - [ ] 9. Automatización

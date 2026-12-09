@@ -5,6 +5,7 @@ Si añades un modelo nuevo en el futuro, impórtalo también en este archivo.
 
 from app.models.analisis import Analisis
 from app.models.negocio import Negocio
+from app.models.pagina import Pagina
 from app.models.prospecto import Prospecto
 
-__all__ = ["Analisis", "Negocio", "Prospecto"]
+__all__ = ["Analisis", "Negocio", "Pagina", "Prospecto"]
