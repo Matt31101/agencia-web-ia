@@ -1,91 +1,68 @@
-# Publicar el panel online (demostración gratuita)
+# Panel online (demostración gratuita)
 
-Objetivo: que cualquier persona abra el panel desde un enlace, con datos de
-ejemplo, sin instalar nada. La API se publica en **Render** (plan gratuito, sin
-tarjeta) y la interfaz en **GitHub Pages**, que ya está configurado.
+## Estado actual: publicado
+
+- **Panel:** <https://matt31101.github.io/agencia-web-ia/panel/>
+- **API:** <https://agencia-web-ia.onrender.com> (documentación en `/docs`)
+- **Vitrina y recorrido:** <https://matt31101.github.io/agencia-web-ia/>
+- **Código:** <https://github.com/Matt31101/agencia-web-ia>
+
+Arquitectura:
 
 ```
-GitHub Pages  →  vitrina + panel compilado (React)
-                        │  llamadas fetch
+GitHub Pages  →  vitrina + panel compilado (React) en /panel/
+                        │  fetch a CORS
                         ▼
 Render        →  API FastAPI + SQLite temporal, sembrada al arrancar
 ```
 
-## Qué ya está preparado en el repositorio
+La base real del usuario (`datos/agencia.db`) no se sube ni se toca. La demo se
+siembra sola con `SEMBRAR_DEMO=1`: 5 negocios de ejemplo, 3 páginas y
+1 propuesta. No usa Gemini ni datos de clientes.
 
-- `render.yaml`: crea el servicio web, instala `backend/requirements.txt`,
-  arranca `uvicorn` en el puerto que Render asigna y revisa `/api/salud`.
-- `SEMBRAR_DEMO=1`: al arrancar con la base vacía carga los 5 negocios de
-  ejemplo, 3 páginas demo y 1 propuesta. No usa Gemini ni datos reales.
-- `CORS_ORIGINS` incluye `https://matt31101.github.io`.
-- `frontend/src/api.js` toma `VITE_API_URL` al compilar.
-- `scripts/publicar-pages.ps1` publica el panel en `/panel/` cuando existe
-  `VITE_API_URL`.
+## Cómo se armó (referencia)
 
-## Paso 1 — Crear la cuenta en Render (una vez)
+1. Cuenta gratuita en <https://render.com> con GitHub (sin tarjeta).
+2. Blueprint sobre el repositorio: Render lee `render.yaml` y crea el servicio
+   `agencia-web-ia` con `rootDir: backend`.
+3. Variables definidas en `render.yaml`:
+   - `SEMBRAR_DEMO=1`
+   - `CORS_ORIGINS=https://matt31101.github.io,...`
+   - `PYTHON_VERSION=3.13.4`
+4. Publicación del frontend:
 
-1. Entrar en <https://render.com> y elegir **Get Started**.
-2. Registrarse con **GitHub** (no pide tarjeta para el plan free).
-3. Autorizar el acceso a los repositorios.
+   ```powershell
+   $env:VITE_API_URL = 'https://agencia-web-ia.onrender.com'
+   .\scripts\publicar-pages.ps1
+   ```
 
-## Paso 2 — Desplegar el backend (una vez)
-
-1. Abrir este enlace directo:
-
-   <https://render.com/deploy?repo=https://github.com/Matt31101/agencia-web-ia>
-
-2. Render detecta `render.yaml` y muestra el servicio `agencia-web-ia`.
-3. Pulsar **Apply** o **Deploy Blueprint**.
-4. Esperar 2–4 minutos. La primera compilación instala Python y las
-   dependencias.
-5. Copiar la dirección del servicio, con esta forma:
-
-   `https://agencia-web-ia.onrender.com`
-
-   Si el nombre estaba ocupado, Render agrega un sufijo (`-abc1`). Usar la URL
-   que muestre el panel de Render.
-
-Comprobación: abrir `https://agencia-web-ia.onrender.com/api/salud` y ver
-`"base_datos":"ok"` con `"negocios":5`.
-
-## Paso 3 — Publicar el panel apuntando a esa API
-
-En PowerShell, desde `C:\Users\Usuario\agencia-web`:
-
-```powershell
-$env:VITE_API_URL = 'https://agencia-web-ia.onrender.com'
-.\scripts\publicar-pages.ps1
-```
-
-Reemplazar la URL por la real. El script compila el panel con esa dirección y
-sube todo a la rama `gh-pages`.
-
-Resultado:
-
-- Panel online: `https://matt31101.github.io/agencia-web-ia/panel/`
-- Vitrina: `https://matt31101.github.io/agencia-web-ia/`
+   El script compila el panel con base `/agencia-web-ia/panel/`, copia la
+   vitrina y sube todo a la rama `gh-pages`.
 
 ## Actualizaciones
 
-- **Backend:** cada `git push` a `main` hace que Render vuelva a desplegar.
-- **Frontend:** volver a ejecutar `.\scripts\publicar-pages.ps1` con
-  `VITE_API_URL` definido.
+- **Backend:** cada `git push` a `main` hace que Render vuelva a desplegar y a
+  sembrar la demo desde cero.
+- **Frontend:** repetir el comando de publicación con `VITE_API_URL`.
+- **Cambios de datos de ejemplo:** editar `backend/app/services/demo_publica.py`
+  y `backend/app/services/datos_ejemplo.py`.
 
 ## Límites del plan gratuito (importante)
 
 - El servicio **se duerme** tras 15 minutos sin visitas. La primera visita
   puede tardar hasta un minuto en despertarlo.
-- El disco es **temporal**: al redesplegar o reiniciar, SQLite vuelve a
-  empezar. Al arrancar se siembran otra vez los datos de ejemplo.
-- No se configura `GEMINI_API_KEY`: el botón de análisis con IA muestra el
-  error previsto sin gastar cuota.
+- El disco es **temporal**: al redesplegar o reiniciar, SQLite vuelve a los
+  datos de ejemplo.
+- No hay `GEMINI_API_KEY`: el botón de análisis con IA muestra el error
+  previsto, sin gastar cuota.
 - La API es pública y sin contraseña. Es una demostración: no cargar datos de
-  clientes reales ni usar esa base para trabajar.
-- La base real del usuario (`datos/agencia.db`) no se sube ni se toca.
+  clientes reales ni usarla para trabajar.
+- Cualquier visitante puede generar páginas y propuestas de ejemplo; todo se
+  pierde al reiniciar el servicio.
 
-## Si Render cambia las condiciones
+## Alternativas
 
-Alternativas con Python y SQLite: PythonAnywhere (gratuito, disco persistente,
-configuración manual) o Fly.io/Railway (requieren tarjeta). El resto del
-proyecto no cambia: solo hay que definir `DATABASE_URL`, `CORS_ORIGINS` y
-`SEMBRAR_DEMO`, y arrancar `uvicorn app.main:app`.
+PythonAnywhere (gratuito, disco persistente, configuración manual) o
+Fly.io/Railway (requieren tarjeta). El proyecto no cambia: solo hay que definir
+`DATABASE_URL`, `CORS_ORIGINS` y `SEMBRAR_DEMO`, y arrancar
+`uvicorn app.main:app`.

@@ -21,7 +21,7 @@ _Actualizado: 2026-12-10. Reemplazar lo obsoleto; nunca datos sensibles._
 - Pruebas: etapa 7 59/59, etapa 6 54/54, etapa 5 31/31, etapa 4 10/10
   (1 omitida por Overpass) y etapa 3 20/20. `npm run build` OK.
 - Revisado a 360, 768 px y escritorio sin desbordes ni errores de consola.
-- Repo público: https://github.com/Matt31101/agencia-web-ia (push automático). Vitrina: https://matt31101.github.io/agencia-web-ia/ (modelos + recorrido, solo estático).
+- Repo público: https://github.com/Matt31101/agencia-web-ia (push automático). Online: https://matt31101.github.io/agencia-web-ia/ (vitrina + recorrido) y /panel/ (demo con API en https://agencia-web-ia.onrender.com).
 
 ## Pendiente
 1. Completar `docs/preparacion-comercial.md` con servicios, precios y plazos.
