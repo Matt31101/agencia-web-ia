@@ -243,6 +243,20 @@ depende de internet.
   de animación y el build sigue siendo ligero.
 - Los datos de usuario nunca se insertan con `innerHTML`.
 
+## Publicación en GitHub Pages
+
+La vitrina con los cuatro modelos de demo está publicada en
+<https://matt31101.github.io/agencia-web-ia/>. GitHub Pages solo sirve archivos
+estáticos: no ejecuta FastAPI ni SQLite, así que **el panel privado no está
+publicado**. La vitrina se arma desde `vitrina/index.html` y los
+`frontend/public/preview-*.html`; para actualizarla:
+
+```powershell
+.\scripts\publicar-pages.ps1
+```
+
+El panel completo sigue funcionando solo en local, con las dos terminales.
+
 ## Etapas
 
 - [x] 1. Entorno instalado y verificado
