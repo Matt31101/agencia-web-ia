@@ -1,5 +1,7 @@
-// Dirección del backend. Si algún día lo publicas en internet, cambia esta línea.
-export const API_URL = 'http://127.0.0.1:8000'
+// Dirección del backend. Se puede cambiar con VITE_API_URL al compilar o al
+// arrancar; por defecto usa el servidor local.
+export const API_URL =
+  import.meta.env.VITE_API_URL?.trim() || 'http://127.0.0.1:8000'
 
 /** Pide datos al backend y convierte los errores en mensajes en español. */
 async function pedir(ruta, opciones = {}) {

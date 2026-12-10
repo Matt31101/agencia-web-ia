@@ -246,9 +246,11 @@ depende de internet.
 ## Publicación en GitHub Pages
 
 La vitrina con los cuatro modelos de demo está publicada en
-<https://matt31101.github.io/agencia-web-ia/>. GitHub Pages solo sirve archivos
-estáticos: no ejecuta FastAPI ni SQLite, así que **el panel privado no está
-publicado**. La vitrina se arma desde `vitrina/index.html` y los
+<https://matt31101.github.io/agencia-web-ia/> y el recorrido del panel en
+<https://matt31101.github.io/agencia-web-ia/recorrido.html>. GitHub Pages solo
+sirve archivos estáticos: no ejecuta FastAPI ni SQLite, así que **el panel
+privado no está publicado**; el recorrido muestra capturas reales del panel.
+La vitrina se arma desde `vitrina/` (incluye `img/`) y los
 `frontend/public/preview-*.html`; para actualizarla:
 
 ```powershell
