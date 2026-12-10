@@ -257,7 +257,17 @@ La vitrina se arma desde `vitrina/` (incluye `img/`) y los
 .\scripts\publicar-pages.ps1
 ```
 
-El panel completo sigue funcionando solo en local, con las dos terminales.
+El panel completo sigue funcionando en local, con las dos terminales. También
+puede publicarse como demostración: la API en Render (gratuito, sin tarjeta) y
+la interfaz en Pages. Los pasos están en
+[`docs/despliegue.md`](docs/despliegue.md); el resumen es:
+
+```powershell
+$env:VITE_API_URL = 'https://agencia-web-ia.onrender.com'
+.\scripts\publicar-pages.ps1
+```
+
+Eso deja el panel en `https://matt31101.github.io/agencia-web-ia/panel/`.
 
 ## Etapas
 

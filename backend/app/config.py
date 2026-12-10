@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # Si no se indica otra cosa, usamos SQLite dentro de la carpeta datos\.
     database_url: str = ""
 
+    # Versión publicada de demostración: carga datos de ejemplo si la base
+    # está vacía. En local se deja apagado para no tocar la base real.
+    sembrar_demo: bool = False
+
     # Orígenes que pueden llamar a la API (el frontend de Vite).
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

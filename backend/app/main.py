@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.database import crear_tablas
+from app.database import SessionLocal, crear_tablas
 from app.migraciones import aplicar_migraciones
 from app.routers import (
     analisis,
@@ -27,9 +27,18 @@ from app.routers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Al arrancar: crea las tablas que falten y aplica migraciones suaves."""
+    """Al arrancar: crea las tablas que falten, aplica migraciones suaves y,
+    en la versión publicada de demostración, siembra los datos de ejemplo."""
     crear_tablas()
     aplicar_migraciones()
+
+    if settings.sembrar_demo:
+        from app.services.demo_publica import sembrar_demo
+
+        with SessionLocal() as db:
+            resultado = sembrar_demo(db)
+        print(f"Demo pública: {resultado}")
+
     yield
 
 

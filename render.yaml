@@ -1,0 +1,20 @@
+# Despliegue gratuito del panel en Render (https://render.com).
+# El frontend sigue en GitHub Pages; este servicio solo expone la API.
+services:
+  - type: web
+    name: agencia-web-ia
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: SEMBRAR_DEMO
+        value: "1"
+      - key: ENTORNO
+        value: demostracion
+      - key: CORS_ORIGINS
+        value: https://matt31101.github.io,http://localhost:5173,http://127.0.0.1:5173
