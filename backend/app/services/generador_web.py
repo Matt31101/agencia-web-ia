@@ -8,6 +8,7 @@ servicios de pago. Nada se publica: la página solo se previsualiza y descarga.
 from dataclasses import dataclass
 from datetime import datetime
 import html
+import random
 import re
 from typing import TYPE_CHECKING
 from urllib.parse import quote
@@ -73,13 +74,13 @@ TEMAS: dict[str, Tema] = {
         fuente_titulo='Georgia, "Times New Roman", serif',
         titular="Encontrá el espacio que estabas buscando",
         descripcion=(
-            "{nombre} acompaña cada búsqueda en {zona}: venta, alquiler y "
-            "asesoramiento con atención personalizada."
+            "Una propuesta visual para que {nombre} presente propiedades, "
+            "servicios y formas de contacto en {zona}."
         ),
         servicios=(
-            ("Venta", "Propiedades seleccionadas para cada proyecto de vida."),
-            ("Alquiler", "Opciones para vivir o instalar tu actividad."),
-            ("Tasaciones", "Una referencia clara para tomar decisiones."),
+            ("Compra y venta", "Espacio para mostrar inmuebles con información confirmada."),
+            ("Alquileres", "Bloque preparado para propiedades disponibles."),
+            ("Servicios", "Descripción a completar con la inmobiliaria."),
         ),
         seccion_id="propiedades",
         seccion_nav="Propiedades",
@@ -161,6 +162,67 @@ TEMAS: dict[str, Tema] = {
         seccion_nav="Cómo trabajamos",
     ),
 }
+
+# Cuatro composiciones y cuatro paletas sobrias. Las composiciones se rotan por
+# negocio para que cada grupo de cuatro generaciones muestre todos los modelos.
+DISENOS_DEMO = ("editorial", "centrado", "asimetrico", "panoramico")
+PALETAS_DEMO: dict[str, dict[str, str]] = {
+    "bosque": {
+        "paper": "#0a0c0b", "soft": "#0f1311", "surface": "#121814",
+        "footer": "#080a09", "ink": "#f1eee7", "muted": "#9ca096",
+        "line": "rgba(241,238,231,.12)", "accent": "#a9c7b4",
+        "accent_dark": "#263a2f", "accent_soft": "#c6ddcb", "brass": "#c9a86a",
+    },
+    "costa": {
+        "paper": "#101820", "soft": "#0d151c", "surface": "#17232d",
+        "footer": "#0a1118", "ink": "#edf1ee", "muted": "#a3adb1",
+        "line": "rgba(237,241,238,.13)", "accent": "#9bc6c2",
+        "accent_dark": "#173b3c", "accent_soft": "#c9dcd1", "brass": "#ddb981",
+    },
+    "arcilla": {
+        "paper": "#1a1413", "soft": "#191211", "surface": "#241a18",
+        "footer": "#110d0c", "ink": "#f2e9e3", "muted": "#b6a39d",
+        "line": "rgba(242,233,227,.13)", "accent": "#d6a18d",
+        "accent_dark": "#422823", "accent_soft": "#f1c4a8", "brass": "#e0b16c",
+    },
+    "oliva": {
+        "paper": "#171912", "soft": "#15170f", "surface": "#22251a",
+        "footer": "#10110c", "ink": "#eff0e7", "muted": "#aaae9a",
+        "line": "rgba(239,240,231,.13)", "accent": "#c1c99a",
+        "accent_dark": "#34402a", "accent_soft": "#d8e0b6", "brass": "#d3ad73",
+    },
+    "piedra": {
+        "paper": "#f2efe8", "soft": "#e8e2d6", "surface": "#faf8f2",
+        "footer": "#1b211c", "ink": "#282f2b", "muted": "#65706a",
+        "line": "rgba(40,47,43,.14)", "accent": "#426757",
+        "accent_dark": "#d5ddcf", "accent_soft": "#354b3e", "brass": "#a57240",
+    },
+}
+
+_DISENO_EN_HTML = re.compile(
+    r'<body\b[^>]*data-demo-layout="([a-z]+)"[^>]*data-demo-palette="([a-z]+)"',
+    re.IGNORECASE,
+)
+
+
+def seleccionar_diseno(versiones_previas: list[str] | None = None) -> tuple[str, str]:
+    """Elige al azar diseño y paleta evitando repeticiones recientes por negocio."""
+    anteriores = []
+    for html_previo in (versiones_previas or [])[:3]:
+        coincidencia = _DISENO_EN_HTML.search(html_previo or "")
+        if coincidencia:
+            anteriores.append(coincidencia.groups())
+
+    usados = {diseno for diseno, _ in anteriores}
+    disponibles = [diseno for diseno in DISENOS_DEMO if diseno not in usados]
+    if not disponibles:
+        disponibles = list(DISENOS_DEMO)
+    diseno = random.SystemRandom().choice(disponibles)
+
+    paletas = list(PALETAS_DEMO)
+    if anteriores and len(paletas) > 1:
+        paletas = [paleta for paleta in paletas if paleta != anteriores[0][1]]
+    return diseno, random.SystemRandom().choice(paletas)
 
 # Palabras clave por rubro. Se comparan al inicio de cada palabra del texto
 # normalizado, así "bar" no confunde con "abarrotes".
@@ -329,19 +391,38 @@ def _seccion_inmobiliaria() -> str:
 <section class="section section-alt" id="propiedades">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Propiedades</p>
-      <h2>Un lugar para cada proyecto</h2>
-      <p>Este espacio está preparado para mostrar las propiedades destacadas, sus fotos y sus características.</p>
+      <p class="eyebrow">Catálogo</p>
+      <h2>Propiedades para explorar</h2>
+      <p>Una estructura visual para organizar venta, alquiler y fichas individuales cuando se cargue el inventario real.</p>
     </div>
     <div class="grid">
-      <article class="card"><span class="card-icon">01</span><h3>Venta</h3><p>Casas, apartamentos y espacios comerciales para comprar.</p></article>
-      <article class="card"><span class="card-icon">02</span><h3>Alquiler</h3><p>Opciones para vivir o instalar tu actividad con comodidad.</p></article>
-      <article class="card"><span class="card-icon">03</span><h3>Inversión</h3><p>Alternativas para hacer crecer tu patrimonio con asesoramiento.</p></article>
+      <article class="card"><span class="card-icon">01</span><h3>Venta</h3><p>Espacio para fichas de inmuebles en venta.</p></article>
+      <article class="card"><span class="card-icon">02</span><h3>Alquiler</h3><p>Espacio para propiedades en alquiler.</p></article>
+      <article class="card"><span class="card-icon">03</span><h3>Ficha individual</h3><p>Fotos y características a completar con datos confirmados.</p></article>
     </div>
-    <p class="note">Contenido de ejemplo: las propiedades y los precios reales se cargan en la versión final.</p>
+    <p class="note">Vista de ejemplo: no se muestran propiedades, fotos ni precios inventados.</p>
   </div>
 </section>
 """
+
+
+def _visual_demo(diseno: str, rubro: str) -> str:
+    """Composición decorativa autocontenida, sin fotos o datos inventados."""
+    etiqueta = _e(TEMAS[rubro].etiqueta)
+    return """
+<figure class="hero-art hero-art--{diseno}" aria-label="Composición abstracta de ejemplo">
+  <div class="hero-art__canvas" aria-hidden="true">
+    <span class="hero-art__shape hero-art__shape--main"></span>
+    <span class="hero-art__shape hero-art__shape--side"></span>
+    <span class="hero-art__shape hero-art__shape--detail"></span>
+  </div>
+  <figcaption class="hero-art__caption">
+    <span class="hero-art__eyebrow">{etiqueta} · Diseño de muestra</span>
+    <strong>Contenido visual de ejemplo</strong>
+    <span>Se personaliza con información confirmada</span>
+  </figcaption>
+</figure>
+""".format(diseno=diseno, etiqueta=etiqueta)
 
 
 def _seccion_barberia() -> str:
@@ -491,19 +572,87 @@ h1,h2,h3{font-family:var(--font-title)}
 .footer-brand{font-weight:700;color:#fff}
 @media (max-width:640px){.preview{font-size:.66rem}.preview-ia{border-left:0;padding-left:0}.header-inner{align-items:flex-start}.nav{font-size:.8rem;gap:.75rem}.hero h1{max-width:100%}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+
+/* Paletas y modelos visuales aplicados a cualquier rubro. */
+.demo-page{background:var(--paper);color:var(--ink)}
+.demo-page .preview{background:var(--surface);color:var(--muted);border-bottom:1px solid var(--line)}
+.demo-page .preview strong,.demo-page .eyebrow,.demo-page .preview-ia{color:var(--accent)}
+.demo-page .preview-ia{border-color:var(--line)}
+.demo-page .site-header,.demo-page .section-alt{background:var(--soft);border-color:var(--line)}
+.demo-page .brand{font-family:var(--font-title);font-weight:500}
+.demo-page .brand-mark{background:var(--surface);color:var(--accent);border:1px solid var(--line);border-radius:50%}
+.demo-page .hero{background:linear-gradient(145deg,var(--paper),var(--soft));color:var(--ink)}
+.demo-page .hero::after{background:radial-gradient(circle, color-mix(in srgb,var(--accent) 16%,transparent),transparent 68%)}
+.demo-page .hero .lead{color:var(--muted)}
+.demo-page .hero .btn-primary{background:var(--accent);color:var(--paper)}
+.demo-page .hero .btn-ghost{border-color:var(--line);color:var(--ink)}
+.demo-page .trust{color:var(--muted)}
+.demo-page .trust li::before{background:var(--brass)}
+.demo-page .card,.demo-page .contact-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--card-radius,1rem);box-shadow:none}
+.demo-page .card-icon{background:var(--soft);color:var(--brass);border:1px solid var(--line);border-radius:var(--icon-radius,.7rem)}
+.demo-page .card p,.demo-page .section-head p{color:var(--muted)}
+.demo-page .contact-card h3,.demo-page .btn-mini{color:var(--accent)}
+.demo-page .btn-mini{background:var(--accent);color:var(--paper)}
+.demo-page .site-footer{background:var(--footer);color:var(--muted);border-top:1px solid var(--line)}
+.demo-page .footer-brand{color:var(--ink);font-family:var(--font-title);font-weight:500}
+.rubro-inmobiliaria h1,.rubro-inmobiliaria h2,.rubro-inmobiliaria h3{font-family:Georgia,'Times New Roman',serif;font-weight:400}
+.rubro-inmobiliaria .section{padding-block:clamp(4rem,8vw,7rem)}
+.rubro-inmobiliaria .card h3{font-size:1.3rem}
+.hero-art{position:relative;width:100%;max-width:600px;margin:0;padding:0 0 1.25rem 1.25rem}
+.hero-art__canvas{position:relative;aspect-ratio:1.08;overflow:hidden;background:radial-gradient(ellipse at 72% 22%,color-mix(in srgb,var(--brass) 28%,transparent),transparent 32%),linear-gradient(145deg,var(--surface),var(--soft));border:1px solid var(--line)}
+.hero-art__canvas::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(var(--line) 1px,transparent 1px);background-size:clamp(32px,5vw,56px) clamp(32px,5vw,56px);mask-image:linear-gradient(to bottom,#000,transparent 90%)}
+.hero-art__shape{position:absolute;display:block;border:1px solid color-mix(in srgb,var(--accent) 48%,transparent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent) 4%,transparent))}
+.hero-art__shape--main{inset:20% 14% 0 18%;clip-path:polygon(0 12%,74% 0,100% 16%,100% 100%,0 100%)}
+.hero-art__shape--side{inset:35% 45% 0 36%;opacity:.72}
+.hero-art__shape--detail{width:28%;height:28%;right:9%;top:12%;border-radius:50%;background:color-mix(in srgb,var(--brass) 26%,transparent);border:0}
+.hero-art__caption{position:absolute;left:0;right:1.25rem;bottom:0;display:grid;gap:.24rem;padding:1rem 1.15rem;background:var(--surface);border:1px solid var(--line)}
+.hero-art__eyebrow{color:var(--accent);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase}
+.hero-art__caption strong{font:400 1.18rem Georgia,'Times New Roman',serif;color:var(--ink)}
+.hero-art__caption>span:last-child{font-size:.78rem;color:var(--muted)}
+
+.demo-layout--editorial{--card-radius:0px;--icon-radius:50%}
+.demo-layout--editorial h1,.demo-layout--editorial h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.035em}
+.demo-layout--editorial .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:clamp(2rem,6vw,5rem)}
+.demo-layout--editorial .hero h1{max-width:12ch;font-size:clamp(3rem,6.5vw,5.4rem);line-height:.99}
+.demo-layout--editorial .hero-art{margin-left:auto}
+.demo-layout--centrado{--card-radius:1.2rem;--icon-radius:.7rem}
+.demo-layout--centrado h1,.demo-layout--centrado h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.025em}
+.demo-layout--centrado .hero .wrap{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;gap:2rem}
+.demo-layout--centrado .hero-copy{max-width:800px}
+.demo-layout--centrado .hero h1,.demo-layout--centrado .hero .lead{margin-inline:auto}
+.demo-layout--centrado .actions,.demo-layout--centrado .trust{justify-content:center}
+.demo-layout--centrado .hero-art{max-width:850px;padding:0}
+.demo-layout--centrado .hero-art__canvas{aspect-ratio:2.5}
+.demo-layout--asimetrico{--card-radius:.3rem;--icon-radius:50%}
+.demo-layout--asimetrico h1,.demo-layout--asimetrico h2{font-family:'Segoe UI',system-ui,sans-serif;font-weight:650;letter-spacing:-.045em}
+.demo-layout--asimetrico .hero .wrap{display:grid;grid-template-columns:.86fr 1.14fr;align-items:center;gap:clamp(2rem,5vw,4rem)}
+.demo-layout--asimetrico .hero-art{grid-column:1;grid-row:1;max-width:unset;padding:0 1rem 1rem 0}
+.demo-layout--asimetrico .hero-copy{grid-column:2;grid-row:1}
+.demo-layout--asimetrico .hero-art__canvas{aspect-ratio:.95}
+.demo-layout--asimetrico .section-head{max-width:unset;border-left:2px solid var(--brass);padding-left:1rem}
+.demo-layout--panoramico{--card-radius:.5rem;--icon-radius:.5rem}
+.demo-layout--panoramico h1,.demo-layout--panoramico h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.03em}
+.demo-layout--panoramico .hero .wrap{display:grid;grid-template-columns:1fr;gap:2rem}
+.demo-layout--panoramico .hero-copy{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem;align-items:end}
+.demo-layout--panoramico .hero-copy>.eyebrow,.demo-layout--panoramico .actions,.demo-layout--panoramico .trust{grid-column:1/-1}
+.demo-layout--panoramico .hero h1{grid-column:1;grid-row:2;margin:0}
+.demo-layout--panoramico .hero .lead{grid-column:2;grid-row:2;margin:0 0 .25rem}
+.demo-layout--panoramico .hero-art{max-width:unset;padding:0}
+.demo-layout--panoramico .hero-art__canvas{aspect-ratio:3.2}
+.demo-layout--panoramico .section-head{max-width:unset;display:flex;align-items:end;justify-content:space-between;gap:2rem}
+.demo-layout--panoramico .section-head p{max-width:44ch}
+.demo-layout--panoramico .section .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.demo-layout--panoramico .section .grid>.card:first-child{grid-column:span 1}
+@media(max-width:760px){.demo-page .hero .wrap,.demo-layout--editorial .hero .wrap,.demo-layout--asimetrico .hero .wrap{grid-template-columns:1fr;gap:2rem}.demo-layout--asimetrico .hero-art,.demo-layout--asimetrico .hero-copy{grid-column:1;grid-row:auto}.demo-layout--asimetrico .hero-art{order:2}.demo-layout--panoramico .hero-copy{display:block}.demo-layout--panoramico .hero .lead{margin-top:1rem}.demo-layout--panoramico .section-head{display:block}.demo-layout--panoramico .section .grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.demo-page .hero h1{font-size:clamp(2.55rem,13vw,3.7rem)}.hero-art__canvas{aspect-ratio:1.05}.demo-layout--centrado .hero-art__canvas{aspect-ratio:1.35}.demo-layout--panoramico .hero-art__canvas{aspect-ratio:1.4}.demo-layout--panoramico .section .grid{grid-template-columns:1fr}.demo-layout--panoramico .section .grid>.card:first-child{grid-column:auto}}
 """
 
-# Colores y tipografía que cambian según el rubro.
-def _construir_css(tema: Tema) -> str:
-    variables = (
-        ":root{--ink:#0f172a;--muted:#475569;--line:#e2e8f0;"
-        "--paper:#f8fafc;"
-        f"--soft:{tema.suave};--accent:{tema.acento};"
-        f"--accent-dark:{tema.acento_oscuro};"
-        # El texto sobre el degradado siempre es blanco; este tono se usa para
-        # el detalle del rubro en la portada.
-        f"--accent-soft:{tema.suave};--font-title:{tema.fuente_titulo};}}"
-    )
+# Colores y tipografía que cambian según la paleta aleatoria elegida.
+def _construir_css(tema: Tema, paleta_id: str) -> str:
+    paleta = PALETAS_DEMO[paleta_id]
+    variables = ":root{" + "".join(
+        f"--{nombre}:{valor};" for nombre, valor in paleta.items()
+    ) + f"--accent-soft:{paleta['accent_soft']};--font-title:{tema.fuente_titulo};}}"
     return variables + CSS
 
 
@@ -578,7 +727,9 @@ def _seccion_contacto(
 
 
 def generar_pagina(
-    negocio: "Negocio", analisis: "Analisis | None" = None
+    negocio: "Negocio",
+    analisis: "Analisis | None" = None,
+    versiones_previas: list[str] | None = None,
 ) -> PaginaGenerada:
     """Arma la página completa del negocio, con o sin informe de IA."""
     rubro = detectar_rubro(negocio.categoria)
@@ -592,6 +743,7 @@ def generar_pagina(
     titular = tema.titular.format(zona=zona)
     descripcion = tema.descripcion.format(nombre=nombre, zona=zona)
     titulo = _titulo(negocio, tema)
+    diseno, paleta = seleccionar_diseno(versiones_previas)
 
     seccion_contacto, tiene_contacto = _seccion_contacto(negocio, nombre, whatsapp)
 
@@ -634,7 +786,11 @@ def generar_pagina(
     else:
         aviso_ia = '<span class="preview-ia">Sin informe de IA: textos base del rubro</span>'
 
-    confianza = ["Atención personalizada"]
+    confianza = (
+        ["Venta y alquiler"]
+        if rubro == "inmobiliaria"
+        else ["Atención personalizada"]
+    )
     if whatsapp:
         confianza.append("Consulta por WhatsApp")
     if zona != "tu barrio":
@@ -646,6 +802,13 @@ def generar_pagina(
         "Servicios, ubicación y datos de contacto."
     )
     anio = datetime.now().year
+    clase_rubro = f"rubro-{rubro} demo-page demo-layout--{diseno}"
+    visual_demo = _visual_demo(diseno, rubro)
+    servicios_intro = (
+        "Un espacio para presentar los servicios confirmados por la inmobiliaria."
+        if rubro == "inmobiliaria"
+        else "Una atención cercana y opciones pensadas para cada necesidad."
+    )
 
     return PaginaGenerada(
         titulo=titulo,
@@ -659,9 +822,9 @@ def generar_pagina(
 <title>{_e(titulo)}</title>
 <meta name="description" content="{_e(descripcion_meta)}">
 <meta name="robots" content="noindex, nofollow">
-<style>{_construir_css(tema)}</style>
+<style>{_construir_css(tema, paleta)}</style>
 </head>
-<body>
+<body class="{clase_rubro}" data-demo-layout="{diseno}" data-demo-palette="{paleta}">
 <div class="preview">
   <span><strong>Vista previa</strong> · No publicada · Contenido de ejemplo</span>
   {aviso_ia}
@@ -678,11 +841,14 @@ def generar_pagina(
 <main>
   <section class="hero" id="inicio">
     <div class="wrap">
-      <p class="eyebrow">{_e(tema.etiqueta)} · {_e(zona)}</p>
-      <h1>{_e(titular)}</h1>
-      <p class="lead">{_e(descripcion)}</p>
-      <div class="actions">{boton_whatsapp}{boton_contacto}</div>
-      <ul class="trust">{items_confianza}</ul>
+      <div class="hero-copy">
+        <p class="eyebrow">{_e(tema.etiqueta)} · {_e(zona)}</p>
+        <h1>{_e(titular)}</h1>
+        <p class="lead">{_e(descripcion)}</p>
+        <div class="actions">{boton_whatsapp}{boton_contacto}</div>
+        <ul class="trust">{items_confianza}</ul>
+      </div>
+      {visual_demo}
     </div>
   </section>
 
@@ -691,7 +857,7 @@ def generar_pagina(
       <div class="section-head">
         <p class="eyebrow">Servicios</p>
         <h2>Qué podés encontrar</h2>
-        <p>Una atención cercana y opciones pensadas para cada necesidad.</p>
+        <p>{_e(servicios_intro)}</p>
       </div>
       <div class="grid">{_tarjetas_servicios(tema)}</div>
     </div>

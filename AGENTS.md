@@ -1,5 +1,4 @@
 # AGENTS.md
-
 ## Proyecto
 
 **Agencia Web IA**: plataforma local de un solo usuario que encuentra negocios,
@@ -30,12 +29,13 @@ En reglas de negocio y datos manda siempre `docs/producto.md`.
 
 ```
 backend/app/    main.py · config.py · database.py · migraciones.py · constantes.py
-  routers/      health · negocios · prospectos · busqueda · analisis · paginas
-  models/       negocio · prospecto · analisis · pagina
-  schemas/      validación Pydantic
+  routers/      health · negocios · prospectos · busqueda · analisis · paginas ·
+                propuestas · dashboard
+  models/       negocio · prospecto · analisis · pagina · propuesta
+  schemas/      validación Pydantic · dashboard
   services/     normalizacion · negocios · buscador · datos_ejemplo ·
-                analista · auditoria_web · generador_web
-frontend/src/   App.jsx · api.js · components/
+                analista · auditoria_web · generador_web · propuestas · dashboard
+frontend/src/   App.jsx · api.js · components/ (Dashboard, SeguimientoProspectos)
 datos/          agencia.db (no se versiona)
 pruebas/        scripts PowerShell de verificación
 ```
@@ -48,7 +48,8 @@ pruebas/        scripts PowerShell de verificación
 - Frontend: `cd frontend` → `npm run dev` → http://localhost:5173
 - Compilar frontend: `cd frontend` → `npm run build`
 - Verificar: backend arriba → `.\pruebas\prueba-etapa3.ps1`,
-  `prueba-etapa4.ps1`, `prueba-etapa5.ps1` y `prueba-etapa6.ps1`.
+  `prueba-etapa4.ps1`, `prueba-etapa5.ps1`, `prueba-etapa6.ps1` y
+  `prueba-etapa7.ps1`.
 - Documentación interactiva de la API: http://127.0.0.1:8000/docs
 
 ## Flujo

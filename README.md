@@ -82,8 +82,11 @@ SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend.
 
 - `negocios` → los datos de cada negocio (MÓDULO B).
 - `prospectos` → la ficha comercial de cada negocio (MÓDULO F), 1 por negocio.
+  Incluye `ingreso_registrado_usd`, que anotás manualmente cuando cobrás; no se
+  confunde con `precio_propuesto`.
 - `analisis` → historial de informes de IA de cada negocio (MÓDULO C).
 - `paginas` → versiones HTML de las páginas de demostración (MÓDULO D).
+- `propuestas` → propuesta comercial editable por negocio (MÓDULO E).
 
 **Duplicados:** un negocio se rechaza si coincide el nombre + dirección (sin
 tildes ni mayúsculas), el teléfono (normalizado) o el identificador externo de
@@ -106,7 +109,8 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | DELETE | `/api/negocios/{id}` | Borrar (y su prospecto, análisis y páginas) |
 | GET | `/api/prospectos` | Listar prospectos (`?estado=`) |
 | GET | `/api/prospectos/estados` | Estados válidos |
-| PATCH | `/api/prospectos/{id}` | Cambiar estado, precio, notas |
+| PATCH | `/api/prospectos/{id}` | Cambiar estado, precios, ingreso cobrado, notas y próximo contacto |
+| GET | `/api/dashboard/resumen` | Métricas generales para el panel |
 | GET | `/api/busqueda/categorias` | Rubros disponibles para buscar |
 | POST | `/api/busqueda` | Buscar y guardar (OpenStreetMap o simulación) |
 | GET | `/api/analisis/estado` | Saber si la IA está configurada |
@@ -117,6 +121,11 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | POST | `/api/negocios/{id}/pagina` | Generar una versión nueva de su página |
 | GET | `/api/paginas/{id}/vista` | Ver el HTML de una versión |
 | GET | `/api/paginas/{id}/descargar` | Descargar el HTML de una versión |
+| GET | `/api/propuestas/estado` | Contar las propuestas generadas |
+| GET | `/api/negocios/{id}/propuesta` | Consultar la propuesta de un negocio |
+| POST | `/api/negocios/{id}/propuesta` | Generar o regenerar la propuesta del negocio |
+| GET | `/api/propuestas/{id}` | Detalle de una propuesta |
+| PATCH | `/api/propuestas/{id}` | Guardar precio en USD y mensaje editados |
 
 Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
 
@@ -149,6 +158,13 @@ gimnasio, tienda o servicios) y, si existe, aprovecha el último informe de IA p
 los textos comerciales. La vista previa se muestra en un iframe y **nunca se
 publica en internet**.
 
+Las demos recorren cuatro composiciones sencillas (editorial, centrada,
+asimétrica y panorámica) y cinco paletas coordinadas. Cada negocio usa las
+cuatro composiciones antes de repetirlas; la paleta no se repite en dos versiones
+seguidas. La inmobiliaria conserva el estilo carbón, salvia y latón como una de
+las paletas disponibles. Las ilustraciones son abstractas: no se inventan fotos,
+inmuebles ni precios.
+
 - **Generar página** crea la primera versión; **Volver a generar** guarda una
   versión nueva sin borrar la anterior. El negocio apunta siempre a la última.
 - **Descargar HTML** baja un archivo autocontenido, responsive y sin JavaScript.
@@ -163,6 +179,41 @@ El historial queda en la tabla `paginas`. Borrar un negocio también borra sus
 páginas, análisis y prospecto. La página no se puede editar a mano todavía: eso
 queda para una etapa posterior.
 
+## Propuestas comerciales
+
+El botón **Generar propuesta** (o **Ver propuesta**) abre un documento comercial
+armado con los datos públicos del negocio, su último informe de IA (si existe) y
+el enlace a su última página de demostración (si existe).
+
+- Si no hay informe de IA, genera una propuesta básica con problemas genéricos
+  honestos y deja el precio vacío para no inventar cifras.
+- Permite editar el **Precio (USD)** y el **Mensaje para el negocio**, guardar
+  los cambios y copiar el mensaje al portapapeles para revisión humana.
+- Al generar una propuesta, el prospecto pasa a `propuesta_generada` (sin
+  bajar estados más avanzados como `contactado`, `interesado` o `cliente`) y se
+  sincroniza `precio_propuesto`.
+- **Volver a generar** pide confirmación porque reemplaza el precio y el mensaje
+  editados. Nada se envía ni se publica automáticamente.
+- Para definir paquetes y condiciones antes de usar propuestas con clientes,
+  completá la [guía interna de preparación comercial](docs/preparacion-comercial.md).
+
+## Panel y seguimiento
+
+La pestaña **Panel** resume negocios, negocios sin web, oportunidades (potencial
+medio o alto), páginas generadas, propuestas pendientes, clientes e ingresos
+registrados. El conteo de páginas incluye sus versiones guardadas. Los ingresos
+son importes que anotaste como efectivamente cobrados en USD; el precio de una
+propuesta no se suma automáticamente.
+
+En **Prospectos** podés filtrar por estado o buscar por nombre, cambiar la etapa,
+editar el precio propuesto, anotar dinero cobrado, agregar notas y programar el
+próximo contacto. El seguimiento es manual: no envía mensajes ni publica webs.
+
+El panel también organiza esas fechas automáticamente en **atrasados**, **para
+hoy** y **próximos 7 días**. Cada aviso abre el prospecto correspondiente para
+que decidas cómo seguir. La agenda se recalcula al cargar o actualizar el panel;
+no corre con la aplicación cerrada ni manda notificaciones.
+
 ## Pruebas automáticas
 
 Con el backend arrancado:
@@ -173,6 +224,7 @@ cd C:\Users\Usuario\agencia-web
 .\pruebas\prueba-etapa4.ps1
 .\pruebas\prueba-etapa5.ps1
 .\pruebas\prueba-etapa6.ps1
+.\pruebas\prueba-etapa7.ps1
 ```
 
 La prueba de la etapa 4 consulta OpenStreetMap de verdad. La de la etapa 5 llama
@@ -199,8 +251,14 @@ depende de internet.
 - [x] 4. Buscador de negocios (OpenStreetMap + modo simulación)
 - [x] 5. Inteligencia artificial (auditoría web + informes con Gemini)
 - [x] 6. Generador de páginas web
-- [ ] 7. Generador de propuestas
-- [ ] 8. Dashboard
-- [ ] 9. Automatización
-- [ ] 10. Pruebas con negocios reales
+- [x] 7. Generador de propuestas
+- [x] 8. Dashboard y seguimiento manual de prospectos
+- [x] 9. Recordatorios automáticos de seguimiento (sin contacto saliente)
+- [x] 10. Validación aislada de demo y propuesta con un negocio real (sin IA)
 - [ ] 11. Preparación comercial
+
+La validación de la etapa 10 usó un registro público de OpenStreetMap y una
+SQLite temporal. La página y la propuesta se generaron localmente; no se llamó a
+Gemini, no se consultó el sitio del negocio y no se cambió `datos/agencia.db`.
+La preparación comercial tiene una guía interna, pero queda pendiente que el
+dueño defina los servicios, precios, plazos y condiciones reales.

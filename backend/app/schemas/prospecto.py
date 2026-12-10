@@ -29,6 +29,7 @@ class ProspectoCrear(BaseModel):
 class ProspectoActualizar(BaseModel):
     estado: EstadoProspecto | None = None
     precio_propuesto: float | None = Field(default=None, ge=0)
+    ingreso_registrado_usd: float | None = Field(default=None, ge=0)
     notas: str | None = None
     proximo_contacto: date | None = None
 
@@ -38,6 +39,7 @@ class ProspectoSalida(BaseModel):
     negocio_id: int
     estado: EstadoProspecto
     precio_propuesto: float | None
+    ingreso_registrado_usd: float | None
     notas: str
     proximo_contacto: date | None
     creado_en: datetime

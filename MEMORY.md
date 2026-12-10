@@ -1,50 +1,50 @@
 # MEMORY.md
 
-_Actualizado: 2026-12-09. Reemplazar lo obsoleto; nunca datos sensibles._
+_Actualizado: 2026-12-10. Reemplazar lo obsoleto; nunca datos sensibles._
 
 ## Estado actual
-- Etapas 1–6 completas y verificadas: entorno, CRUD, duplicados, buscador
-  OpenStreetMap, análisis con IA y generador de páginas.
-- Etapa 6: plantillas determinísticas por rubro, HTML versionado en SQLite,
-  vista previa en iframe, descarga y modal responsive. Nada se publica.
-- Pruebas: etapa 6 54/54; etapas 3, 4 y 5 siguen pasando. `npm run build` OK.
-- Navegador real en 360, 768 y escritorio: sin desbordes ni errores de consola.
-- La base tiene 100 negocios y páginas demo creadas por el usuario; los conteos
-  cambian con cada búsqueda y generación.
+- Etapas 1–10 implementadas y verificadas; etapa 11 preparada.
+- Etapa 7: propuesta editable por negocio (`propuestas`), armada con los datos,
+  el último informe de IA y la última demo. Precio USD y mensaje editables,
+  prospecto sincronizado, copia al portapapeles y confirmación al regenerar.
+  Nada se envía ni se publica solo.
+- Etapas 8–9: panel agregado y seguimiento de prospectos con estados, precio,
+  próximos contactos, notas e ingreso cobrado; agenda de vencidos, hoy y
+  próximos 7 días.
+- Etapa 10: validación aislada con un negocio real de OpenStreetMap en backend
+  y SQLite temporales; la base real no se tocó. No se llamó a Gemini ni al
+  sitio del negocio.
+- Etapa 11: checklist comercial interno y avisos de borrador/precio referencial.
+  Faltan las decisiones comerciales del dueño.
+- Generador web con 4 composiciones y 4 paletas; evita repetir modelo y paleta
+  en versiones consecutivas.
+- Pruebas: etapa 7 59/59, etapa 6 54/54, etapa 5 31/31, etapa 4 10/10
+  (1 omitida por Overpass) y etapa 3 20/20. `npm run build` OK.
+- Revisado a 360, 768 px y escritorio sin desbordes ni errores de consola.
+- Repo privado: https://github.com/Matt31101/agencia-web-ia con push automático.
 
-## En curso
-- Nada bloqueado. Overpass falla a ratos (502) y Gemini puede dar 503; las
-  pruebas lo marcan como omitido donde corresponde.
+## Pendiente
+1. Completar `docs/preparacion-comercial.md` con servicios, precios y plazos.
+2. Rotar la clave de Gemini compartida por chat.
+3. Decidir si se borran o unifican los 5 ejemplos viejos de Buenos Aires.
 
-## Siguiente paso
-1. Etapa 7: propuesta comercial con precio editable y mensaje personalizado.
-2. Rotar la clave de Gemini compartida por chat y empezar a prospectar.
-
-## Decisiones y porqué
-- OpenStreetMap (Nominatim + Overpass) en vez de Google Places: gratis, sin
-  tarjeta y legal; Google queda como conector opcional.
-- SQLite y migraciones propias (`app/migraciones.py`) en vez de Alembic.
-- `texto_busqueda` normalizada, porque SQLite no ignora tildes con `LIKE`.
-- `PRAGMA foreign_keys=ON` para que el borrado en cascada no deje huérfanos.
+## Decisiones
+- OpenStreetMap (Nominatim + Overpass): gratis, legal y sin tarjeta.
+- SQLite y migraciones propias; PostgreSQL/Alembic quedan para más adelante.
 - Gemini `gemini-flash-lite-latest` por REST con `responseSchema`, sin SDK.
-- Páginas con plantillas HTML/CSS propias, no generadas por IA: rápidas, gratis,
-  reproducibles y sin riesgo de HTML inválido.
-- Cada regeneración guarda una versión nueva; la última se marca en el negocio.
+- Páginas con plantillas propias versionadas; nunca HTML generado por IA.
+- Propuesta única editable por negocio, sin volver a llamar a Gemini al regenerar.
+- `precio_propuesto` (referencia) separado de `ingreso_registrado_usd` (cobrado).
+- Nada se publica ni se envía sin revisión humana.
 
 ## Errores a evitar
 - Enviar JSON sin UTF-8 desde PowerShell (corrompe tildes).
-- Convertir a JSON respuestas HTML en las pruebas: mirar el `Content-Type`.
-- Arrancar uvicorn sin `--reload` y olvidar reiniciar tras cambiar el backend.
-- Abrir dos servidores Vite del mismo proyecto: el segundo falla con
-  `vite:command-lock`. Usar uno solo.
+- Convertir a JSON respuestas HTML: mirar el `Content-Type`.
+- Arrancar uvicorn sin `--reload` y olvidar reiniciarlo tras cambios.
+- Abrir dos servidores Vite del mismo proyecto (`vite:command-lock`).
 - Confiar en `ilike` para buscar sin tildes.
 - Usar conteos absolutos en pruebas: la base acumula datos.
 
 ## Deuda técnica
-- Pruebas solo en PowerShell con el backend arriba; no hay pytest ni tests de
-  interfaz automatizados.
+- Pruebas solo en PowerShell con backend arriba; no hay pytest ni E2E.
 - La auditoría web lee el HTML inicial y no ejecuta JavaScript.
-
-## Dudas
-- ¿Integramos Google Places más adelante?
-- ¿Unificamos o borramos los 5 ejemplos viejos duplicados de Buenos Aires?

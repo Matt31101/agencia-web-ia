@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import AnalisisModal from './AnalisisModal'
 import PaginaModal from './PaginaModal'
+import PropuestaModal from './PropuestaModal'
 import StarBorder from './reactbits/StarBorder/StarBorder'
 import TablaNegocios from './TablaNegocios'
 import TarjetaSpotlight from './TarjetaSpotlight'
@@ -49,7 +50,9 @@ export default function Buscador() {
   const [cargandoLista, setCargandoLista] = useState(true)
   const [negocioAbierto, setNegocioAbierto] = useState(null)
   const [negocioPagina, setNegocioPagina] = useState(null)
+  const [negocioPropuesta, setNegocioPropuesta] = useState(null)
   const [totalPaginas, setTotalPaginas] = useState(0)
+  const [totalPropuestas, setTotalPropuestas] = useState(0)
 
   async function cargarNegocios() {
     setCargandoLista(true)
@@ -71,6 +74,15 @@ export default function Buscador() {
     }
   }
 
+  async function cargarPropuestas() {
+    try {
+      const datos = await api.estadoPropuestas()
+      setTotalPropuestas(datos.total)
+    } catch {
+      /* la métrica es secundaria: no bloquea el resto de la pantalla */
+    }
+  }
+
   useEffect(() => {
     api
       .categorias()
@@ -78,6 +90,7 @@ export default function Buscador() {
       .catch((fallo) => setError(fallo.message))
     cargarNegocios()
     cargarPaginas()
+    cargarPropuestas()
   }, [])
 
   function cambiar(campo, valor) {
@@ -126,6 +139,11 @@ export default function Buscador() {
       valor: totalPaginas,
       tono: 'text-cyan-300',
     },
+    {
+      etiqueta: 'Propuestas',
+      valor: totalPropuestas,
+      tono: 'text-fuchsia-300',
+    },
   ]
 
   return (
@@ -133,7 +151,7 @@ export default function Buscador() {
       {/* ---------- Resumen rápido ---------- */}
       <section
         aria-label="Resumen de tu base de negocios"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       >
         {estadisticas.map((dato) => (
           <div
@@ -363,6 +381,7 @@ export default function Buscador() {
             cargando={cargandoLista}
             onAnalizar={setNegocioAbierto}
             onPagina={setNegocioPagina}
+            onPropuesta={setNegocioPropuesta}
           />
         </div>
       </TarjetaSpotlight>
@@ -382,6 +401,28 @@ export default function Buscador() {
           onActualizado={() => {
             cargarNegocios()
             cargarPaginas()
+          }}
+        />
+      )}
+
+      {negocioPropuesta && (
+        <PropuestaModal
+          negocio={
+            negocios.find((item) => item.id === negocioPropuesta.id) ??
+            negocioPropuesta
+          }
+          onCerrar={() => setNegocioPropuesta(null)}
+          onActualizado={() => {
+            cargarNegocios()
+            cargarPropuestas()
+          }}
+          onAbrirAnalisis={(negocio) => {
+            setNegocioPropuesta(null)
+            setNegocioAbierto(negocio)
+          }}
+          onAbrirPagina={(negocio) => {
+            setNegocioPropuesta(null)
+            setNegocioPagina(negocio)
           }}
         />
       )}

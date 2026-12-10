@@ -11,6 +11,7 @@ from app.database import Base
 if TYPE_CHECKING:  # solo para que el editor entienda la relación
     from app.models.analisis import Analisis
     from app.models.pagina import Pagina
+    from app.models.propuesta import Propuesta
     from app.models.prospecto import Prospecto
 
 
@@ -73,6 +74,14 @@ class Negocio(Base):
         cascade="all, delete-orphan",
     )
 
+    # Una propuesta comercial editable por negocio.
+    propuesta: Mapped["Propuesta | None"] = relationship(
+        back_populates="negocio",
+        uselist=False,
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
     # Historial de informes de IA, del más nuevo al más viejo.
     analisis: Mapped[list["Analisis"]] = relationship(
         back_populates="negocio",
@@ -108,6 +117,16 @@ class Negocio(Base):
     def fecha_pagina(self) -> datetime | None:
         """Fecha de la última página generada, o None si todavía no hay."""
         return self.paginas[0].creado_en if self.paginas else None
+
+    @property
+    def propuesta_id(self) -> int | None:
+        """Id de la propuesta comercial, o None si todavía no se generó."""
+        return self.propuesta.id if self.propuesta else None
+
+    @property
+    def fecha_propuesta(self) -> datetime | None:
+        """Fecha de la última actualización de la propuesta, o None."""
+        return self.propuesta.actualizado_en if self.propuesta else None
 
     def __repr__(self) -> str:  # ayuda al depurar
         return f"<Negocio id={self.id} nombre={self.nombre!r}>"

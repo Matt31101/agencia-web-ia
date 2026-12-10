@@ -30,6 +30,10 @@ class Prospecto(Base):
     estado: Mapped[str] = mapped_column(String(40), default="nuevo", index=True)
 
     precio_propuesto: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Dinero cobrado realmente; no se mezcla con el precio ofrecido.
+    ingreso_registrado_usd: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )
     notas: Mapped[str] = mapped_column(Text, default="")
     proximo_contacto: Mapped[date | None] = mapped_column(Date, nullable=True)
 

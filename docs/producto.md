@@ -62,9 +62,12 @@ Genera un **informe individual**.
 ### D. Generador de páginas web
 
 - Una página personalizada por negocio, responsive, moderna y profesional.
-- Plantillas determinísticas por rubro: gastronomía (menú, reservas), inmobiliaria
+- Contenido determinístico por rubro: gastronomía (menú, reservas), inmobiliaria
   (propiedades, filtros, formularios), barbería (servicios, reservas), gimnasio
   (planes, horarios), tienda (catálogo, contacto) y servicios como respaldo.
+- La composición visual varía aleatoriamente entre modelos sencillos y paletas
+  coordinadas. Por negocio recorre los cuatro modelos sin repetir ninguno de las
+  tres versiones anteriores; la paleta tampoco se repite dos veces seguidas.
 - Usa los datos públicos del negocio y, si existe, su último informe de IA.
 - Cada página debe poder **visualizarse antes de publicarse**.
 - La vista previa lleva un aviso visible y contenidos de ejemplo; no se inventan
@@ -89,13 +92,17 @@ Panel de prospectos con estos estados, en este orden:
 - Se preparan correos y mensajes personalizados.
 - **Prohibido el envío masivo y el contacto automático** sin autorización y
   revisión humana.
+- El panel puede señalar automáticamente seguimientos vencidos, de hoy y de
+  los próximos 7 días. El aviso solo organiza el trabajo: no cambia el estado,
+  no reprograma fechas y no contacta al negocio.
 
 ## 3. Panel de control
 
 Debe mostrar: total de negocios encontrados, negocios sin página web,
 oportunidades detectadas, páginas generadas, propuestas pendientes, clientes
 conseguidos e ingresos registrados. Con botones para ejecutar cada proceso
-manualmente.
+manualmente. Los ingresos registrados representan dinero realmente cobrado y
+se guardan aparte del precio propuesto; ambos importes se expresan en USD.
 
 ## 4. Datos y convenciones reales del sistema
 
@@ -110,8 +117,9 @@ manualmente.
   `tienda` y `servicios` (respaldo). Se detectan desde la categoría del negocio.
 - **Versiones de página:** la tabla `paginas` guarda el HTML; el negocio expone
   la última con `pagina_id` y `fecha_pagina`. Borrar el negocio borra sus páginas.
-- La generación de páginas no consume IA ni servicios externos: es local,
-  determinística y gratuita.
+- La generación de páginas no consume IA ni servicios externos: es local y
+  gratuita. El contenido se mantiene; composición y paleta se eligen localmente
+  al azar con reglas para variar entre versiones.
 - La búsqueda ignora tildes, mayúsculas y el orden de las palabras.
 - Los teléfonos se comparan solo por dígitos, quitando el prefijo internacional
   (598 de Uruguay o 54 de Argentina) y el 0 inicial.

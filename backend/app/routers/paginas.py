@@ -87,7 +87,13 @@ def generar(
 
     # El historial viene ordenado del más nuevo al más viejo.
     analisis = negocio.analisis[0] if negocio.analisis else None
-    generada = generar_pagina(negocio, analisis)
+    versiones_previas = db.scalars(
+        select(Pagina.html)
+        .where(Pagina.negocio_id == negocio.id)
+        .order_by(Pagina.id.desc())
+        .limit(3)
+    ).all()
+    generada = generar_pagina(negocio, analisis, list(versiones_previas))
 
     pagina = Pagina(
         negocio_id=negocio.id,

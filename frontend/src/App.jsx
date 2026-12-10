@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import Buscador from './components/Buscador'
+import Dashboard from './components/Dashboard'
+import SeguimientoProspectos from './components/SeguimientoProspectos'
 import ClickSpark from './components/reactbits/ClickSpark/ClickSpark'
 
 const SELLOS = [
@@ -12,6 +14,13 @@ const SELLOS = [
 
 export default function App() {
   const [conectado, setConectado] = useState(null) // null | true | false
+  const [vista, setVista] = useState('panel')
+  const [busquedaProspecto, setBusquedaProspecto] = useState('')
+
+  function irASeguimiento(nombreNegocio) {
+    setBusquedaProspecto(nombreNegocio)
+    setVista('prospectos')
+  }
 
   useEffect(() => {
     api
@@ -56,7 +65,7 @@ export default function App() {
                     Agencia Web IA
                   </p>
                   <p className="text-xs text-slate-500">
-                    Panel de prospección · Etapa 5
+                    Panel comercial · Etapa 8
                   </p>
                 </div>
               </div>
@@ -92,15 +101,14 @@ export default function App() {
 
             <div className="mt-10 max-w-3xl">
               <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-                Tu próximo cliente ya está en el mapa.{' '}
+                Tu agencia, de un vistazo.{' '}
                 <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-fuchsia-300 bg-clip-text text-transparent">
-                  Encuéntralo.
+                  Avanza.
                 </span>
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-                Busca negocios reales por zona y rubro, guardalos sin duplicados
-                y dejá que la IA audite su web: te dice qué mejorar, qué servicios
-                ofrecer y cuánto cobrar.
+                Busca negocios, prepara propuestas y organiza el seguimiento.
+                Cada contacto y cada publicación siguen bajo tu control.
               </p>
             </div>
 
@@ -117,7 +125,44 @@ export default function App() {
             </ul>
           </header>
 
-          <Buscador />
+          <nav
+            aria-label="Secciones de la agencia"
+            className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
+          >
+            {[
+              { id: 'panel', texto: 'Panel' },
+              { id: 'negocios', texto: 'Negocios' },
+              { id: 'prospectos', texto: 'Prospectos' },
+            ].map((seccion) => (
+              <button
+                key={seccion.id}
+                type="button"
+                aria-current={vista === seccion.id ? 'page' : undefined}
+                onClick={() => setVista(seccion.id)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
+                  vista === seccion.id
+                    ? 'bg-indigo-500 text-white'
+                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                }`}
+              >
+                {seccion.texto}
+              </button>
+            ))}
+          </nav>
+
+          <main className="mt-6">
+            {vista === 'panel' ? (
+              <Dashboard
+                onIrANegocios={() => setVista('negocios')}
+                onIrAProspectos={() => irASeguimiento('')}
+                onIrAProspecto={irASeguimiento}
+              />
+            ) : vista === 'negocios' ? (
+              <Buscador />
+            ) : (
+              <SeguimientoProspectos busquedaInicial={busquedaProspecto} />
+            )}
+          </main>
 
           <footer className="mt-12 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <p>

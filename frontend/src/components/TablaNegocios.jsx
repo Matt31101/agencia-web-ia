@@ -175,6 +175,43 @@ function BotonPagina({ negocio, onPagina }) {
   )
 }
 
+function BotonPropuesta({ negocio, onPropuesta }) {
+  const tienePropuesta = negocio.propuesta_id != null
+
+  return (
+    <button
+      type="button"
+      onClick={() => onPropuesta?.(negocio)}
+      aria-label={
+        tienePropuesta
+          ? `Ver la propuesta comercial de ${negocio.nombre}`
+          : `Generar una propuesta comercial para ${negocio.nombre}`
+      }
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300 ${
+        tienePropuesta
+          ? 'border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20'
+          : 'border border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20'
+      }`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        className="h-3.5 w-3.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M7 3h7l5 5v12a1 1 0 01-1 1H7a2 2 0 01-2-2V5a2 2 0 012-2z"
+          strokeLinejoin="round"
+        />
+        <path d="M14 3v5h5M9 13h6M9 17h4" strokeLinecap="round" />
+      </svg>
+      {tienePropuesta ? 'Ver propuesta' : 'Generar propuesta'}
+    </button>
+  )
+}
+
 function EnlaceWeb({ url }) {
   if (!url) return null
   return (
@@ -207,6 +244,7 @@ export default function TablaNegocios({
   cargando,
   onAnalizar,
   onPagina,
+  onPropuesta,
 }) {
   if (cargando) return <Cargando />
 
@@ -280,7 +318,13 @@ export default function TablaNegocios({
                       <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
                       <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
                     </div>
-                    <BotonPagina negocio={negocio} onPagina={onPagina} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <BotonPagina negocio={negocio} onPagina={onPagina} />
+                      <BotonPropuesta
+                        negocio={negocio}
+                        onPropuesta={onPropuesta}
+                      />
+                    </div>
                   </div>
                 </td>
               </tr>
@@ -333,6 +377,10 @@ export default function TablaNegocios({
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
                 <BotonPagina negocio={negocio} onPagina={onPagina} />
+                <BotonPropuesta
+                  negocio={negocio}
+                  onPropuesta={onPropuesta}
+                />
               </div>
             </div>
           </li>

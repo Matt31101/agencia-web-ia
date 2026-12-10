@@ -29,7 +29,9 @@ async function pedir(ruta, opciones = {}) {
     } catch {
       /* respuesta sin cuerpo */
     }
-    throw new Error(mensaje)
+    const fallo = new Error(mensaje)
+    fallo.status = respuesta.status
+    throw fallo
   }
 
   if (respuesta.status === 204) return null
@@ -53,4 +55,21 @@ export const api = {
   urlVistaPagina: (paginaId) => `${API_URL}/api/paginas/${paginaId}/vista`,
   urlDescargaPagina: (paginaId) =>
     `${API_URL}/api/paginas/${paginaId}/descargar`,
+  estadoPropuestas: () => pedir('/api/propuestas/estado'),
+  resumenDashboard: () => pedir('/api/dashboard/resumen'),
+  estadosProspectos: () => pedir('/api/prospectos/estados'),
+  prospectos: () => pedir('/api/prospectos'),
+  actualizarProspecto: (prospectoId, datos) =>
+    pedir(`/api/prospectos/${prospectoId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    }),
+  propuestaDe: (negocioId) => pedir(`/api/negocios/${negocioId}/propuesta`),
+  generarPropuesta: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/propuesta`, { method: 'POST' }),
+  actualizarPropuesta: (propuestaId, datos) =>
+    pedir(`/api/propuestas/${propuestaId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    }),
 }

@@ -35,6 +35,10 @@ historial anterior.
 | R8  | Guarda historial de versiones y muestra la última | Dos generaciones crean dos filas; el listado del negocio trae `pagina_id` de la última |
 | R9  | Permite descargar el HTML | `GET /api/paginas/{id}/descargar` responde con `Content-Disposition: attachment` |
 | R10 | Escapa los datos y no publica nada | Un nombre con `<script>` aparece escapado; no existe endpoint de publicación |
+| R11 | Las demos alternan composiciones visuales sencillas | Cada negocio recorre los modelos editorial, centrado, asimétrico y panorámico antes de repetir un modelo reciente |
+| R12 | Las demos combinan cinco paletas coordinadas | Cada modelo selecciona una paleta al azar; no repite la paleta de la versión inmediatamente anterior |
+| R13 | El diseño cambia sin alterar datos del negocio | Cada versión conserva contenido, rubro, navegación y datos; el HTML guarda su modelo y paleta dentro del propio archivo |
+| R14 | No inventa inventario inmobiliario para completar el diseño | Las composiciones son abstractas y las fichas inmobiliarias siguen identificadas como espacios de ejemplo sin precios ni propiedades falsas |
 
 ## 4. Diseño
 
@@ -46,7 +50,8 @@ historial anterior.
   página; botones **Abrir en pestaña**, **Descargar HTML**, **Volver a generar**
   y **Cerrar**.
 - **Página generada:** barra de vista previa, portada, servicios, sección
-  específica del rubro, beneficios, contacto y pie. Todo con CSS propio.
+  específica del rubro, beneficios, contacto y pie. El CSS propio cambia entre
+  composiciones y paletas sin alterar el orden sencillo del contenido.
 
 ### Estados
 

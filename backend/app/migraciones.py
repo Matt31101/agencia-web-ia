@@ -16,6 +16,9 @@ from app.services.normalizacion import construir_texto_busqueda
 COLUMNAS_NEGOCIOS: dict[str, str] = {
     "texto_busqueda": "TEXT NOT NULL DEFAULT ''",
 }
+COLUMNAS_PROSPECTOS: dict[str, str] = {
+    "ingreso_registrado_usd": "FLOAT",
+}
 
 
 def aplicar_migraciones() -> None:
@@ -26,6 +29,11 @@ def aplicar_migraciones() -> None:
         return
 
     columnas_actuales = {columna["name"] for columna in inspector.get_columns("negocios")}
+    columnas_prospectos = (
+        {columna["name"] for columna in inspector.get_columns("prospectos")}
+        if "prospectos" in tablas
+        else set()
+    )
 
     with engine.begin() as conexion:
         for columna, definicion in COLUMNAS_NEGOCIOS.items():
@@ -33,6 +41,16 @@ def aplicar_migraciones() -> None:
                 conexion.execute(
                     text(f"ALTER TABLE negocios ADD COLUMN {columna} {definicion}")
                 )
+
+        if "prospectos" in tablas:
+            for columna, definicion in COLUMNAS_PROSPECTOS.items():
+                if columna not in columnas_prospectos:
+                    conexion.execute(
+                        text(
+                            "ALTER TABLE prospectos "
+                            f"ADD COLUMN {columna} {definicion}"
+                        )
+                    )
 
         conexion.execute(
             text(

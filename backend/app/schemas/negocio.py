@@ -67,4 +67,8 @@ class NegocioSalida(NegocioBase):
     pagina_id: int | None = None
     fecha_pagina: datetime | None = None
 
+    # Se calculan desde la relación con la propuesta comercial.
+    propuesta_id: int | None = None
+    fecha_propuesta: datetime | None = None
+
     model_config = ConfigDict(from_attributes=True)
