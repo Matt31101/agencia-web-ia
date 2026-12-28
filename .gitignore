@@ -13,6 +13,7 @@ datos/*.db
 datos/*.db-journal
 datos/*.db-wal
 datos/*.db-shm
+datos/*.xlsx
 
 # --- Node / Frontend ---
 node_modules/

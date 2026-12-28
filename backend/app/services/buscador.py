@@ -19,7 +19,13 @@ from app.config import settings
 from app.models.negocio import Negocio
 from app.schemas.busqueda import BusquedaEntrada
 from app.schemas.negocio import NegocioCrear
-from app.services.negocios import buscar_duplicado, crear_negocio, preparar_valores
+from app.services.exportacion_excel import guardar_excel_negocios
+from app.services.negocios import (
+    buscar_duplicado,
+    completar_datos_faltantes,
+    crear_negocio,
+    preparar_valores,
+)
 from app.services.normalizacion import normalizar_texto
 
 CABECERAS = {"User-Agent": "AgenciaWebIA/0.1 (herramienta local de prospeccion)"}
@@ -210,6 +216,7 @@ def convertir_elemento(
 
     web = tags.get("website") or tags.get("contact:website") or ""
     telefono = tags.get("phone") or tags.get("contact:phone") or ""
+    correo = tags.get("email") or tags.get("contact:email") or ""
 
     categoria = (
         categoria_buscada
@@ -231,6 +238,7 @@ def convertir_elemento(
         "ciudad": tags.get("addr:city") or ciudad,
         "barrio": tags.get("addr:suburb") or barrio,
         "telefono": telefono,
+        "correo": correo,
         "sitio_web": web,
         "latitud": float(lat) if lat is not None else None,
         "longitud": float(lon) if lon is not None else None,
@@ -316,10 +324,16 @@ def resultados_simulados(datos: BusquedaEntrada, lat: float, lon: float) -> list
 # --------------------------------------------------------------------------
 
 
-def guardar_resultados(db: Session, resultados: list[dict]) -> tuple[int, int, list[Negocio]]:
-    """Guarda los negocios nuevos y devuelve (nuevos, duplicados, guardados)."""
+def guardar_resultados(
+    db: Session, resultados: list[dict]
+) -> tuple[int, int, int, list[Negocio]]:
+    """Guarda negocios nuevos y completa datos vacíos de los existentes.
+
+    Devuelve (nuevos, duplicados, actualizados, guardados).
+    """
     nuevos = 0
     duplicados = 0
+    actualizados = 0
     guardados: list[Negocio] = []
 
     for registro in resultados:
@@ -328,6 +342,8 @@ def guardar_resultados(db: Session, resultados: list[dict]) -> tuple[int, int, l
         existente = buscar_duplicado(db, preparar_valores(datos))
         if existente:
             duplicados += 1
+            if completar_datos_faltantes(db, existente, datos):
+                actualizados += 1
             guardados.append(existente)
             continue
 
@@ -342,9 +358,11 @@ def guardar_resultados(db: Session, resultados: list[dict]) -> tuple[int, int, l
             if duplicado_real is None:
                 raise
             duplicados += 1
+            if completar_datos_faltantes(db, duplicado_real, datos):
+                actualizados += 1
             guardados.append(duplicado_real)
 
-    return nuevos, duplicados, guardados
+    return nuevos, duplicados, actualizados, guardados
 
 
 def buscar(db: Session, datos: BusquedaEntrada) -> dict:
@@ -378,7 +396,16 @@ def buscar(db: Session, datos: BusquedaEntrada) -> dict:
             resultados.append(registro)
         modo = "openstreetmap"
 
-    nuevos, duplicados, guardados = guardar_resultados(db, resultados)
+    nuevos, duplicados, actualizados, guardados = guardar_resultados(
+        db, resultados
+    )
+
+    excel_actualizado = True
+    try:
+        guardar_excel_negocios(db)
+    except OSError:
+        # Si el Excel está abierto o bloqueado, la búsqueda igual quedó guardada.
+        excel_actualizado = False
 
     return {
         "modo": modo,
@@ -387,5 +414,7 @@ def buscar(db: Session, datos: BusquedaEntrada) -> dict:
         "encontrados": len(resultados),
         "nuevos": nuevos,
         "duplicados": duplicados,
+        "actualizados": actualizados,
+        "excel_actualizado": excel_actualizado,
         "negocios": guardados,
     }

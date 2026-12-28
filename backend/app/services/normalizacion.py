@@ -53,6 +53,7 @@ def construir_texto_busqueda(
     categoria: str = "",
     telefono: str = "",
     sitio_web: str = "",
+    correo: str = "",
 ) -> str:
     """Junta los datos en un texto sin tildes para que la búsqueda encuentre todo.
 
@@ -66,6 +67,7 @@ def construir_texto_busqueda(
         categoria or "",
         telefono or "",
         sitio_web or "",
+        correo or "",
     ]
     return normalizar_texto(" ".join(partes))
 

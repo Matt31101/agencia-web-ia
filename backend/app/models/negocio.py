@@ -32,6 +32,7 @@ class Negocio(Base):
     ciudad: Mapped[str] = mapped_column(String(120), default="", index=True)
     barrio: Mapped[str] = mapped_column(String(120), default="")
     telefono: Mapped[str] = mapped_column(String(60), default="")
+    correo: Mapped[str] = mapped_column(String(200), default="")
     sitio_web: Mapped[str] = mapped_column(String(300), default="")
     latitud: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitud: Mapped[float | None] = mapped_column(Float, nullable=True)

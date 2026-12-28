@@ -1,14 +1,17 @@
 """Endpoints del MÓDULO B: negocios."""
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models.negocio import Negocio
 from app.schemas.negocio import NegocioActualizar, NegocioCrear, NegocioSalida
 from app.services.datos_ejemplo import cargar_datos_ejemplo
+from app.services.exportacion_excel import generar_excel_negocios
 from app.services.negocios import (
     aplicar_cambios,
     buscar_duplicado,
@@ -36,6 +39,31 @@ def obtener_o_404(db: Session, negocio_id: int) -> Negocio:
 def cargar_ejemplos(db: Session = Depends(get_db)) -> dict:
     """Carga los negocios de ejemplo. Se puede ejecutar varias veces sin duplicar."""
     return cargar_datos_ejemplo(db)
+
+
+@router.get(
+    "/exportar.xlsx",
+    summary="Descarga todos los negocios en un Excel",
+    response_class=Response,
+)
+def exportar_excel(db: Session = Depends(get_db)) -> Response:
+    """Genera un .xlsx con los negocios reales, los datos de prueba y un resumen."""
+    negocios = list(
+        db.scalars(
+            select(Negocio)
+            .options(selectinload(Negocio.prospecto))
+            .order_by(Negocio.id)
+        ).all()
+    )
+    contenido = generar_excel_negocios(negocios)
+    nombre = f"negocios_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return Response(
+        content=contenido,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ),
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 
 @router.get("", response_model=list[NegocioSalida], summary="Lista negocios con filtros")

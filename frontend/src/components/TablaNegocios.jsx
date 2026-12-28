@@ -302,6 +302,14 @@ export default function TablaNegocios({
                 </td>
                 <td className="py-3.5 pr-4 text-slate-300">
                   <p>{negocio.telefono || '—'}</p>
+                  {negocio.correo && (
+                    <a
+                      href={`mailto:${negocio.correo}`}
+                      className="mt-1 block break-all text-xs text-slate-500 hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                    >
+                      {negocio.correo}
+                    </a>
+                  )}
                 </td>
                 <td className="py-3.5 pr-4">
                   <div className="flex flex-col items-start gap-1.5">
@@ -366,6 +374,14 @@ export default function TablaNegocios({
                 <span className="text-xs text-slate-400">
                   {negocio.telefono}
                 </span>
+              )}
+              {negocio.correo && (
+                <a
+                  href={`mailto:${negocio.correo}`}
+                  className="break-all text-xs text-slate-400 hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                >
+                  {negocio.correo}
+                </a>
               )}
               <EnlaceWeb url={negocio.sitio_web} />
             </div>

@@ -70,7 +70,8 @@ Debes ver **"Backend conectado"** en verde.
 
 Copia `backend\.env.example` a `backend\.env` y completa `GEMINI_API_KEY` con tu
 clave gratuita de https://aistudio.google.com/apikey. El archivo `.env` nunca se
-sube a Git. OpenStreetMap funciona sin claves ni tarjeta.
+sube a Git. OpenStreetMap funciona sin claves ni tarjeta. Google Places es un
+conector opcional que todavía no está activo (`GOOGLE_PLACES_API_KEY=` vacío).
 
 El país de las búsquedas se controla con `PAIS=Uruguay` (por defecto). La
 interfaz arranca en **Montevideo / Pocitos**; cambia la ciudad y el barrio cuando
@@ -102,6 +103,7 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 | GET | `/api/ping` | Comprobar que el backend vive |
 | GET | `/api/salud` | Comprobar base de datos + conteos |
 | GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `categoria`, `ciudad`, `potencial`, `estado_analisis`) |
+| GET | `/api/negocios/exportar.xlsx` | Descargar todos los negocios en Excel (3 hojas) |
 | POST | `/api/negocios` | Crear (rechaza duplicados con 409) |
 | POST | `/api/negocios/datos-ejemplo` | Cargar 5 negocios de prueba |
 | GET | `/api/negocios/{id}` | Detalle |
@@ -214,6 +216,46 @@ hoy** y **próximos 7 días**. Cada aviso abre el prospecto correspondiente para
 que decidas cómo seguir. La agenda se recalcula al cargar o actualizar el panel;
 no corre con la aplicación cerrada ni manda notificaciones.
 
+## Exportar a Excel
+
+En la pestaña **Negocios**, el botón **Exportar Excel** descarga un archivo
+`.xlsx` con todos los negocios de la base:
+
+- **Negocios**: solo negocios reales (OpenStreetMap o carga manual).
+- **Datos de prueba**: ejemplos y simulaciones, separados para no confundirlos.
+- **Resumen**: conteos, fecha de generación y aclaración de las fuentes.
+
+Incluye teléfono, **correo electrónico**, dirección, web, ubicación, horarios,
+fuente, análisis, potencial y estado del prospecto. El correo se toma de las
+etiquetas públicas `email` / `contact:email` de OpenStreetMap cuando existen.
+El archivo se arma con la librería estándar de Python (sin dependencias nuevas)
+y también se puede generar desde la consola:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\exportar-negocios.py
+```
+
+Eso guarda `datos\negocios.xlsx`. Además, **cada búsqueda o escaneo**:
+
+- completa automáticamente los datos vacíos de negocios que ya existían
+  (correo, teléfono, web, dirección, horarios y ubicación), sin pisar los datos
+  que ya estaban cargados;
+- regenera solo `datos\negocios.xlsx` con todo lo acumulado.
+
+Si el Excel está abierto en Excel y Windows lo bloquea, la búsqueda igual se
+guarda y la interfaz te avisa que no se pudo actualizar el archivo.
+
+Para completar correos de negocios de OpenStreetMap ya guardados:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\actualizar-correos-osm.py
+```
+
+**Google Maps no se raspa:** sus condiciones lo prohíben y `docs/producto.md`
+exige APIs oficiales. Google Places sigue como conector opcional: requiere que
+el dueño consiga una clave y la ponga en `GOOGLE_PLACES_API_KEY` dentro de
+`backend\.env`; además, Google Places no entrega correos electrónicos.
+
 ## Pruebas automáticas
 
 Con el backend arrancado:
@@ -225,6 +267,14 @@ cd C:\Users\Usuario\agencia-web
 .\pruebas\prueba-etapa5.ps1
 .\pruebas\prueba-etapa6.ps1
 .\pruebas\prueba-etapa7.ps1
+.\pruebas\prueba-exportacion.ps1
+```
+
+La prueba de automatización no necesita el backend arrancado y usa una base
+temporal aislada:
+
+```powershell
+.\.venv\Scripts\python.exe pruebas\prueba-automatizacion.py
 ```
 
 La prueba de la etapa 4 consulta OpenStreetMap de verdad. La de la etapa 5 llama

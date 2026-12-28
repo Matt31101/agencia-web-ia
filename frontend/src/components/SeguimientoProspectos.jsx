@@ -83,10 +83,19 @@ function TarjetaProspecto({ prospecto, estados, etiquetas, onGuardado }) {
                 .join(' · ') || `Prospecto #${prospecto.id}`}
             </p>
           </div>
-          {prospecto.negocio?.telefono && (
-            <p className="text-sm text-slate-300">
-              {prospecto.negocio.telefono}
-            </p>
+          {(prospecto.negocio?.telefono || prospecto.negocio?.correo) && (
+            <div className="text-right">
+              {prospecto.negocio?.telefono && (
+                <p className="text-sm text-slate-300">
+                  {prospecto.negocio.telefono}
+                </p>
+              )}
+              {prospecto.negocio?.correo && (
+                <p className="break-all text-xs text-slate-400">
+                  {prospecto.negocio.correo}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

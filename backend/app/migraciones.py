@@ -15,6 +15,7 @@ from app.services.normalizacion import construir_texto_busqueda
 # columnas_nuevas = {"nombre_columna": "definicion SQL"}
 COLUMNAS_NEGOCIOS: dict[str, str] = {
     "texto_busqueda": "TEXT NOT NULL DEFAULT ''",
+    "correo": "VARCHAR(200) NOT NULL DEFAULT ''",
 }
 COLUMNAS_PROSPECTOS: dict[str, str] = {
     "ingreso_registrado_usd": "FLOAT",
@@ -71,7 +72,7 @@ def aplicar_migraciones() -> None:
         # Rellenar la columna nueva en los negocios que ya existían.
         pendientes = conexion.execute(
             text(
-                "SELECT id, nombre, direccion, ciudad, barrio, categoria, telefono, sitio_web "
+                "SELECT id, nombre, direccion, ciudad, barrio, categoria, telefono, sitio_web, correo "
                 "FROM negocios WHERE texto_busqueda IS NULL OR texto_busqueda = ''"
             )
         ).mappings()
@@ -85,6 +86,7 @@ def aplicar_migraciones() -> None:
                 categoria=fila["categoria"],
                 telefono=fila["telefono"],
                 sitio_web=fila["sitio_web"],
+                correo=fila["correo"],
             )
             conexion.execute(
                 text("UPDATE negocios SET texto_busqueda = :texto WHERE id = :id"),

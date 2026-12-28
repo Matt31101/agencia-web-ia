@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, API_URL } from '../api'
 import AnalisisModal from './AnalisisModal'
 import PaginaModal from './PaginaModal'
 import PropuestaModal from './PropuestaModal'
@@ -348,6 +348,26 @@ export default function Buscador() {
                 </p>
               </div>
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-800/80 px-4 py-2.5 text-xs text-slate-400">
+              <span>
+                {resultado.actualizados > 0
+                  ? `Datos completados en ${resultado.actualizados} negocio${
+                      resultado.actualizados === 1 ? '' : 's'
+                    } que ya existía${resultado.actualizados === 1 ? '' : 'n'}.`
+                  : 'Sin datos nuevos para completar en existentes.'}
+              </span>
+              <span
+                className={
+                  resultado.excel_actualizado
+                    ? 'text-emerald-300'
+                    : 'text-amber-300'
+                }
+              >
+                {resultado.excel_actualizado
+                  ? 'Excel actualizado automáticamente'
+                  : 'No se pudo actualizar el Excel (¿está abierto?)'}
+              </span>
+            </div>
           </div>
         )}
       </TarjetaSpotlight>
@@ -366,13 +386,21 @@ export default function Buscador() {
               )}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={cargarNegocios}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-          >
-            Actualizar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`${API_URL}/api/negocios/exportar.xlsx`}
+              className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:border-indigo-400 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            >
+              Exportar Excel
+            </a>
+            <button
+              type="button"
+              onClick={cargarNegocios}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
 
         <div aria-busy={cargandoLista}>

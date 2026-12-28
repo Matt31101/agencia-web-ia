@@ -35,6 +35,7 @@ def preparar_valores(datos: NegocioCrear) -> dict:
         categoria=valores.get("categoria", ""),
         telefono=valores.get("telefono", ""),
         sitio_web=valores.get("sitio_web", ""),
+        correo=valores.get("correo", ""),
     )
 
     if not valores.get("fuente_id"):
@@ -76,6 +77,70 @@ def crear_negocio(db: Session, datos: NegocioCrear) -> Negocio:
     return negocio
 
 
+def completar_datos_faltantes(
+    db: Session, negocio: Negocio, datos: NegocioCrear
+) -> bool:
+    """Completa campos vacíos con datos nuevos sin pisar lo que ya existe.
+
+    Devuelve True si hubo cambios guardados. Si completar un dato choca con
+    otro negocio (por ejemplo, un teléfono repetido), no se aplica nada.
+    """
+    valores = preparar_valores(datos)
+    cambios = False
+
+    if not negocio.telefono and valores.get("telefono"):
+        telefono_norm = valores.get("telefono_normalizado")
+        conflicto = None
+        if telefono_norm:
+            conflicto = db.scalars(
+                select(Negocio).where(
+                    Negocio.telefono_normalizado == telefono_norm,
+                    Negocio.id != negocio.id,
+                )
+            ).first()
+        if conflicto is None:
+            negocio.telefono = valores["telefono"]
+            negocio.telefono_normalizado = telefono_norm or None
+            cambios = True
+
+    for campo in ("direccion", "ciudad", "barrio", "correo", "sitio_web", "horarios"):
+        valor_nuevo = (valores.get(campo) or "").strip()
+        if not (getattr(negocio, campo) or "").strip() and valor_nuevo:
+            setattr(negocio, campo, valor_nuevo)
+            cambios = True
+
+    for campo in ("latitud", "longitud"):
+        if getattr(negocio, campo) is None and valores.get(campo) is not None:
+            setattr(negocio, campo, valores[campo])
+            cambios = True
+
+    if not cambios:
+        return False
+
+    negocio.clave_unica = construir_clave_unica(
+        negocio.nombre, negocio.direccion, negocio.ciudad, negocio.telefono
+    )
+    negocio.texto_busqueda = construir_texto_busqueda(
+        negocio.nombre,
+        negocio.direccion,
+        negocio.ciudad,
+        negocio.barrio,
+        negocio.categoria,
+        negocio.telefono,
+        negocio.sitio_web,
+        negocio.correo,
+    )
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return False
+
+    db.refresh(negocio)
+    return True
+
+
 def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
     """Actualiza solo los campos enviados y recalcula la clave de duplicado."""
     cambios = datos.model_dump(exclude_unset=True)
@@ -102,6 +167,9 @@ def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
     if "telefono" in cambios:
         negocio.telefono = cambios["telefono"] or ""
 
+    if "correo" in cambios:
+        negocio.correo = cambios["correo"] or ""
+
     if "fuente_id" in cambios:
         negocio.fuente_id = cambios["fuente_id"] or None
 
@@ -118,4 +186,5 @@ def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
         negocio.categoria,
         negocio.telefono,
         negocio.sitio_web,
+        negocio.correo,
     )

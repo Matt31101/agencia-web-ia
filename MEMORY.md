@@ -1,6 +1,6 @@
 # MEMORY.md
 
-_Actualizado: 2026-12-10. Reemplazar lo obsoleto; nunca datos sensibles._
+_Actualizado: 2026-12-28. Reemplazar lo obsoleto; nunca datos sensibles._
 
 ## Estado actual
 - Etapas 1–10 implementadas y verificadas; etapa 11 preparada.
@@ -18,15 +18,29 @@ _Actualizado: 2026-12-10. Reemplazar lo obsoleto; nunca datos sensibles._
   Faltan las decisiones comerciales del dueño.
 - Generador web con 4 composiciones y 4 paletas; evita repetir modelo y paleta
   en versiones consecutivas.
-- Pruebas: etapa 7 59/59, etapa 6 54/54, etapa 5 31/31, etapa 4 10/10
-  (1 omitida por Overpass) y etapa 3 20/20. `npm run build` OK.
-- Revisado a 360, 768 px y escritorio sin desbordes ni errores de consola.
+- Exportación a Excel (`GET /api/negocios/exportar.xlsx`, botón en Negocios y
+  `scripts/exportar-negocios.py` → `datos/negocios.xlsx`): 3 hojas (Negocios
+  reales, Datos de prueba, Resumen), sin dependencias nuevas. Campo `correo`
+  agregado con migración; 5 correos públicos de OSM completados en la base
+  (104 negocios siguen intactos: 83 OSM, 10 ejemplo, 11 simulación).
+- Automatización por escaneo: al buscar se completan campos vacíos de negocios
+  existentes sin pisar datos ni perder el estado del prospecto, y se regenera
+  solo `datos/negocios.xlsx` (la respuesta trae `actualizados` y
+  `excel_actualizado`; si el Excel está abierto, la búsqueda igual se guarda).
+- Pruebas: exportación 17/17; automatización aislada 14/14; etapa 7 59/59,
+  etapa 6 54/54, etapa 5 31/31, etapa 4 12/12 (con OSM real) y etapa 3 20/20.
+  `npm run build` OK.
+- Revisado a 360, 768 px y escritorio sin desbordes ni errores de consola
+  (exportación verificada también con openpyxl en carpeta temporal).
 - Repo público: https://github.com/Matt31101/agencia-web-ia (push automático). Online: https://matt31101.github.io/agencia-web-ia/ (vitrina + recorrido) y /panel/ (demo con API en https://agencia-web-ia.onrender.com).
 
 ## Pendiente
 1. Completar `docs/preparacion-comercial.md` con servicios, precios y plazos.
 2. Rotar la clave de Gemini compartida por chat.
 3. Decidir si se borran o unifican los 5 ejemplos viejos de Buenos Aires.
+4. Google Maps: prohibido raspar; si el dueño quiere, conseguir clave de
+   Google Places API (oficial, con facturación) y activar el conector. Places
+   no devuelve correos; los correos salen de OSM o de la web pública.
 
 ## Decisiones
 - OpenStreetMap (Nominatim + Overpass): gratis, legal y sin tarjeta.
@@ -36,6 +50,8 @@ _Actualizado: 2026-12-10. Reemplazar lo obsoleto; nunca datos sensibles._
 - Propuesta única editable por negocio, sin volver a llamar a Gemini al regenerar.
 - `precio_propuesto` (referencia) separado de `ingreso_registrado_usd` (cobrado).
 - Nada se publica ni se envía sin revisión humana.
+- Excel propio con zipfile/XML (sin openpyxl en el proyecto); datos de prueba
+  separados de negocios reales. Correo capturado de `email`/`contact:email`.
 
 ## Errores a evitar
 - Enviar JSON sin UTF-8 desde PowerShell (corrompe tildes).

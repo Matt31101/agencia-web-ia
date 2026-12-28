@@ -32,4 +32,6 @@ class ResultadoBusqueda(BaseModel):
     encontrados: int
     nuevos: int
     duplicados: int
+    actualizados: int = 0
+    excel_actualizado: bool = False
     negocios: list[NegocioSalida]
