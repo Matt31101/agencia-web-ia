@@ -92,10 +92,20 @@ _Actualizado: 2026-12-29 (3). Reemplazar lo obsoleto; nunca datos sensibles._
   los campos (dirección, teléfono, correo, web, categoría, barrio/ciudad,
   ubicación y horarios); la ficha agrega fuente, ID y fecha de recopilación; el
   panel y Buscador cuentan los datos externos y el Excel los incluye.
+- **Pulido funcional (29-12-2026):** flujo completo probado en navegador con un
+  negocio temporal (luego borrado): recordatorio del panel → abrir ficha,
+  editar datos y guardar, guardar seguimiento/estado, registrar y eliminar
+  contacto, filtros de Clientes, tarjetas de estado del panel, Negocios,
+  búsqueda real en OpenStreetMap (se limpiaron los temporales creados),
+  exportación Excel (HTTP 200) y botón «Actualizar datos gratis» en la ficha.
+  Se conserva el proveedor previo si falla uno al actualizar, se agregó
+  meta descripción y se regeneró el Excel final (83 reales). Backend con
+  CORS extra para pruebas en 5174.
 - **Verificación:** `prueba-ocultar-prueba.ps1` 15/15;
   panel 83 con web 36 y con teléfono 68; 83 tarjetas de Clientes con todos los
   campos visibles y 70 con algún dato extra; `prueba-clientes-comunicaciones.ps1`
-  38/38; `npm run build` OK;
+  38/38; `prueba-datos-gratis.ps1` 9/9 (1 omitida); locales 30/30 y 20/20;
+  `npm run build` OK; 360/768 px sin desbordes;
   navegador: panel 83, Clientes 83, Negocios 83, enlaces OSM con coordenadas
   reales, sin Google en ficha/listas, sin modo simulación y sin errores de
   consola; `prueba-datos-gratis.ps1` 9/9 (1 omitida por cuota); las claves

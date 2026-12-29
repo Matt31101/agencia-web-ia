@@ -637,9 +637,12 @@ def actualizar_datos_gratis(negocio: Negocio) -> tuple[list[str], list[str]]:
             actualizar_email=True,
         )
 
-    if "TomTom" in proveedores and "Geoapify" in proveedores:
+    proveedor_previo = negocio.proveedor_datos or ""
+    usa_tomtom = "TomTom" in proveedores or "tomtom" in proveedor_previo
+    usa_geoapify = "Geoapify" in proveedores or "geoapify" in proveedor_previo
+    if usa_tomtom and usa_geoapify:
         negocio.proveedor_datos = "tomtom_geoapify"
-    elif "TomTom" in proveedores:
+    elif usa_tomtom:
         negocio.proveedor_datos = "tomtom"
     else:
         negocio.proveedor_datos = "geoapify"
