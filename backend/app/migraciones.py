@@ -16,6 +16,27 @@ from app.services.normalizacion import construir_texto_busqueda
 COLUMNAS_NEGOCIOS: dict[str, str] = {
     "texto_busqueda": "TEXT NOT NULL DEFAULT ''",
     "correo": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "proveedor_datos": "VARCHAR(40) NOT NULL DEFAULT ''",
+    "google_place_id": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "google_maps_url": "VARCHAR(500) NOT NULL DEFAULT ''",
+    "telefono_google": "VARCHAR(60) NOT NULL DEFAULT ''",
+    "correo_google": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "sitio_web_google": "VARCHAR(300) NOT NULL DEFAULT ''",
+    "direccion_google": "VARCHAR(300) NOT NULL DEFAULT ''",
+    "categoria_google": "VARCHAR(120) NOT NULL DEFAULT ''",
+    "latitud_google": "FLOAT",
+    "longitud_google": "FLOAT",
+    "calificacion_google": "FLOAT",
+    "total_resenas_google": "INTEGER NOT NULL DEFAULT 0",
+    "nivel_precio_google": "VARCHAR(40) NOT NULL DEFAULT ''",
+    "estado_google": "VARCHAR(60) NOT NULL DEFAULT ''",
+    "tipos_google": "TEXT NOT NULL DEFAULT ''",
+    "resumen_google": "TEXT NOT NULL DEFAULT ''",
+    "horarios_google": "TEXT NOT NULL DEFAULT ''",
+    "resenas_google_json": "TEXT NOT NULL DEFAULT ''",
+    "foto_google": "TEXT NOT NULL DEFAULT ''",
+    "foto_google_autor": "VARCHAR(200) NOT NULL DEFAULT ''",
+    "actualizado_google_en": "DATETIME",
 }
 COLUMNAS_PROSPECTOS: dict[str, str] = {
     "ingreso_registrado_usd": "FLOAT",
@@ -57,6 +78,34 @@ def aplicar_migraciones() -> None:
             text(
                 "CREATE INDEX IF NOT EXISTS ix_negocios_texto_busqueda "
                 "ON negocios (texto_busqueda)"
+            )
+        )
+
+        # Historial de contactos con cada prospecto (tabla nueva, no borra datos).
+        conexion.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS comunicaciones ("
+                "id INTEGER NOT NULL PRIMARY KEY, "
+                "prospecto_id INTEGER NOT NULL, "
+                "fecha DATETIME NOT NULL, "
+                "canal VARCHAR(30) NOT NULL, "
+                "resultado VARCHAR(40) NOT NULL, "
+                "nota TEXT NOT NULL, "
+                "creado_en DATETIME NOT NULL, "
+                "FOREIGN KEY(prospecto_id) REFERENCES prospectos (id) "
+                "ON DELETE CASCADE)"
+            )
+        )
+        conexion.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_comunicaciones_prospecto_id "
+                "ON comunicaciones (prospecto_id)"
+            )
+        )
+        conexion.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_comunicaciones_fecha "
+                "ON comunicaciones (fecha)"
             )
         )
 

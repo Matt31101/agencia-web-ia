@@ -1,66 +1,161 @@
 # MEMORY.md
 
-_Actualizado: 2026-12-28. Reemplazar lo obsoleto; nunca datos sensibles._
+_Actualizado: 2026-12-29 (3). Reemplazar lo obsoleto; nunca datos sensibles._
 
 ## Estado actual
-- Etapas 1–10 implementadas y verificadas; etapa 11 preparada.
-- Etapa 7: propuesta editable por negocio (`propuestas`), armada con los datos,
-  el último informe de IA y la última demo. Precio USD y mensaje editables,
-  prospecto sincronizado, copia al portapapeles y confirmación al regenerar.
-  Nada se envía ni se publica solo.
-- Etapas 8–9: panel agregado y seguimiento de prospectos con estados, precio,
-  próximos contactos, notas e ingreso cobrado; agenda de vencidos, hoy y
-  próximos 7 días.
-- Etapa 10: validación aislada con un negocio real de OpenStreetMap en backend
-  y SQLite temporales; la base real no se tocó. No se llamó a Gemini ni al
-  sitio del negocio.
-- Etapa 11: checklist comercial interno y avisos de borrador/precio referencial.
-  Faltan las decisiones comerciales del dueño.
-- Generador web con 4 composiciones y 4 paletas; evita repetir modelo y paleta
-  en versiones consecutivas.
-- Exportación a Excel (`GET /api/negocios/exportar.xlsx`, botón en Negocios y
-  `scripts/exportar-negocios.py` → `datos/negocios.xlsx`): 3 hojas (Negocios
-  reales, Datos de prueba, Resumen), sin dependencias nuevas. Campo `correo`
-  agregado con migración; 5 correos públicos de OSM completados en la base
-  (104 negocios siguen intactos: 83 OSM, 10 ejemplo, 11 simulación).
-- Automatización por escaneo: al buscar se completan campos vacíos de negocios
-  existentes sin pisar datos ni perder el estado del prospecto, y se regenera
-  solo `datos/negocios.xlsx` (la respuesta trae `actualizados` y
-  `excel_actualizado`; si el Excel está abierto, la búsqueda igual se guarda).
-- Pruebas: exportación 17/17; automatización aislada 14/14; etapa 7 59/59,
-  etapa 6 54/54, etapa 5 31/31, etapa 4 12/12 (con OSM real) y etapa 3 20/20.
-  `npm run build` OK.
-- Revisado a 360, 768 px y escritorio sin desbordes ni errores de consola
-  (exportación verificada también con openpyxl en carpeta temporal).
-- Repo público: https://github.com/Matt31101/agencia-web-ia (push automático). Online: https://matt31101.github.io/agencia-web-ia/ (vitrina + recorrido) y /panel/ (demo con API en https://agencia-web-ia.onrender.com).
+- **App de datos y clientes (29-12-2026):** la interfaz quedó solo para datos,
+  fichas de clientes, proceso y contacto. Se retiraron de la UI el análisis con
+  IA, las páginas demo y las propuestas (botones y modales ya no se muestran).
+  El backend y los datos históricos siguen intactos: 104 negocios, 104
+  prospectos, 67 páginas y 3 propuestas conservados; la base no perdió datos.
+- **Panel de clientes:** pestaña Clientes con resumen (fichas, con teléfono, en
+  proceso, clientes, atrasados), búsqueda, filtro por estado y «solo con
+  teléfono». Cada ficha (`FichaClienteModal.jsx`) muestra toda la info del
+  negocio, mapa incrustado y botón a Google Maps (datos propios + enlace/embed
+  oficial, sin scraping ni clave), cómo va el proceso, presupuesto/ingreso USD,
+  notas y próximo contacto.
+- **WhatsApp e historial:** botón `wa.me` con mensaje editable precargado
+  (revisión y envío manual; nada se envía solo). Nueva tabla `comunicaciones`
+  (migración automática): fecha, canal, resultado, nota; permite `estado_nuevo`
+  opcional en el alta y borrado individual. Endpoints:
+  `GET/POST /api/prospectos/{id}/comunicaciones`, `DELETE /api/comunicaciones/{id}`.
+  `GET /api/negocios` devuelve `whatsapp` internacional calculado desde
+  `telefono` y `PAIS`.
+- **Panel y negocios:** Dashboard muestra totales (con/sin web, con teléfono,
+  potencial, clientes, contactos, ingresos), distribución por estado, agenda y
+  últimos 5 contactos. Buscador y tabla quitan análisis/demo/propuesta; agregan
+  «Ver ficha» y botón rápido de WhatsApp. `GET /api/dashboard/resumen` mantiene
+  campos viejos y suma `negocios_con_web`, `negocios_con_telefono`,
+  `prospectos_por_estado`, `comunicaciones_total`, `ultimos_contactos`.
+- **Ficha con Google Maps y edición (29-12-2026):** la ficha ahora tiene
+  «Editar datos» (`PATCH /api/negocios/{id}`) para nombre, categoría, teléfono,
+  correo, dirección, barrio, ciudad, web, horarios, lat/long y notas. Se agregó
+  el conector oficial **Google Places API (New)** (`services/google_places.py`,
+  `POST /api/negocios/{id}/google-maps`, `GET /api/negocios/{id}/google-foto`
+  proxy para no exponer la clave) que trae teléfono, dirección, web, coordenadas,
+  categoría, horarios, calificación, reseñas, precio, estado, categorías,
+  resumen y foto. Los datos Google van en 17 columnas `*_google` separadas para
+  no pisar los base ni claves de duplicados; la ficha prioriza lo manual y cae a
+  Google si falta; WhatsApp usa `telefono` o `telefono_google`. `GOOGLE_PLACES_API_KEY`
+  está vacía en `.env`: el botón queda deshabilitado con aviso; para activarlo
+  hay que crear clave con facturación en Google Cloud y reiniciar. Google Places
+  no devuelve correo: se completa a mano.
+- **Modo gratis TomTom + Geoapify (29-12-2026):** nuevo botón «Actualizar datos
+  gratis» en la ficha y endpoint `POST /api/negocios/{id}/datos-gratis`
+  (`services/datos_gratis.py`). Claves opcionales sin tarjeta:
+  `TOMTOM_API_KEY` (Places Search API Orbis, 5.000 fichas/mes gratis; teléfono,
+  web, horarios, dirección, coordenadas, categorías) y `GEOAPIFY_API_KEY`
+  (3.000 créditos/día gratis, OSM; teléfono, **correo**, web, horarios,
+  dirección, coordenadas, categorías; exige atribución Powered by Geoapify +
+  OSM). TomTom aplica primero y Geoapify completa lo que falte y el correo; si
+  falla uno se guarda el otro y se muestran avisos. Columnas nuevas
+  `proveedor_datos` y `correo_google` (migración suave); Google Places sigue
+  opcional para estrellas/reseñas/fotos. `TOMTOM_API_KEY` y `GEOAPIFY_API_KEY`
+  están cargadas en `backend/.env` y verificadas en vivo (TomTom Discover 200;
+  Geoapify geocode 200; prueba completa con temporal: proveedores TomTom +
+  Geoapify, sin avisos, teléfono/dirección/web/coordenadas/categoría/horarios).
+  Google Places sigue vacía. La clave de Geoapify se compartió en el chat: se
+  recomendó rotarla.
+- **Solo datos reales y sin Google Maps en la UI (29-12-2026):** se borraron de
+  la base los 21 negocios generados (10 `ejemplo` + 11 `simulacion`) y todos los
+  restos generados (67 páginas demo, 25 análisis, 3 propuestas). Quedan
+  **83 negocios reales de OpenStreetMap**, todos con coordenadas, 83 prospectos,
+  0 comunicaciones. Backups previos:
+  `datos/agencia-backup-20261229-152908.db` y `...-153630.db`.
+  `datos/negocios.xlsx` se regeneró (83 reales, 0 de prueba). La UI usa
+  `/api/negocios` y `/api/prospectos` con `incluir_prueba=false`; el backend
+  conserva endpoints/parámetro de prueba solo para compatibilidad y pruebas
+  históricas.
+- **Estados legacy retirados (29-12-2026):** los 3 prospectos que seguían en
+  `propuesta_generada` (La Terraza, Jacinto Luna, Monforte Bar & Pizzeria) se
+  pasaron a `nuevo`; los 83 quedaron en `nuevo`. `ESTADOS_PROSPECTO` y
+  `/api/prospectos/estados` ahora devuelven solo `nuevo`, `contactado`,
+  `interesado`, `cliente`, `rechazado`; Dashboard, filtros de Clientes y ficha
+  ya no muestran «Analizado» ni «Propuesta generada». El esquema acepta los
+  valores viejos solo por compatibilidad interna.
+- **Mapas y enlaces:** Google Maps se quitó de la ficha y listas. Ahora usan
+  OpenStreetMap: mapa embebido y enlaces directos a coordenadas
+  (`openstreetmap.org/?mlat=...&mlon=...#map=19/lat/lon`). En listas se llama
+  «Ver ubicación ↗» y en la ficha «Abrir ubicación en OpenStreetMap ↗».
+  `GOOGLE_PLACES_API_KEY` y los endpoints Google quedan heredados sin uso en UI.
+- **Datos completados en los 83 locales (29-12-2026):** se ejecutó TomTom +
+  Geoapify sobre todos los negocios reales; luego se reintentó TomTom con
+  consultas más simples y validación de nombre + distancia (para no aceptar
+  otro negocio) y se extrajeron correos/resúmenes desde las webs oficiales
+  (`scripts/enriquecer-desde-webs.py`, sin redes/agregadores). Cobertura
+  visible final: dirección 83/83, teléfono 68/83, correo 10/83, sitio web
+  36/83, horarios 48/83, resumen 16/83 (el resto no existe en las fuentes y se
+  muestra «Sin dato»). Proveedores: 64 `tomtom_geoapify` + 19 `geoapify`. El
+  conector detecta país por ciudad (Uruguay/Argentina) para los 11 locales de
+  Buenos Aires. Backups: `datos/agencia-backup-enriquecido-*.db`,
+  `...-tomtom-*.db` y `...-webs-*.db`. Las tarjetas de Clientes muestran todos
+  los campos (dirección, teléfono, correo, web, categoría, barrio/ciudad,
+  ubicación y horarios); la ficha agrega fuente, ID y fecha de recopilación; el
+  panel y Buscador cuentan los datos externos y el Excel los incluye.
+- **Verificación:** `prueba-ocultar-prueba.ps1` 15/15;
+  panel 83 con web 36 y con teléfono 68; 83 tarjetas de Clientes con todos los
+  campos visibles y 70 con algún dato extra; `prueba-clientes-comunicaciones.ps1`
+  38/38; `npm run build` OK;
+  navegador: panel 83, Clientes 83, Negocios 83, enlaces OSM con coordenadas
+  reales, sin Google en ficha/listas, sin modo simulación y sin errores de
+  consola; `prueba-datos-gratis.ps1` 9/9 (1 omitida por cuota); las claves
+  reales de TomTom y Geoapify se verificaron en vivo y se usaron para completar
+  los 83 locales.
+- **Histórico conservado:** endpoints de análisis, páginas, propuestas y Google
+  siguen activos en el backend para no romper pruebas, aunque la UI no los usa.
+  Tabla `comunicaciones` se crea sola al arrancar (modelo + `migraciones.py`).
+- Repo público: https://github.com/Matt31101/agencia-web-ia (push automático).
+  Online: https://matt31101.github.io/agencia-web-ia/ (vitrina + recorrido) y
+  /panel/ (demo con API en https://agencia-web-ia.onrender.com) — materiales
+  anteriores al cambio de alcance.
 
 ## Pendiente
 1. Completar `docs/preparacion-comercial.md` con servicios, precios y plazos.
-2. Rotar la clave de Gemini compartida por chat.
-3. Decidir si se borran o unifican los 5 ejemplos viejos de Buenos Aires.
-4. Google Maps: prohibido raspar; si el dueño quiere, conseguir clave de
-   Google Places API (oficial, con facturación) y activar el conector. Places
-   no devuelve correos; los correos salen de OSM o de la web pública.
+2. Rotar la clave de Gemini compartida por chat (ya no se usa en la UI actual).
+3. Datos gratis: TomTom y Geoapify están configurados y probados en vivo. Si
+   se rota la clave de Geoapify, actualizarla en `backend/.env` y reiniciar.
+   Google Places quedó fuera de la interfaz; los endpoints Google siguen como
+   legado para pruebas.
+4. Decidir si se eliminan también los endpoints/columnas heredadas de Google y
+   los archivos/componentes viejos sin uso (`AnalisisModal.jsx`,
+   `PaginaModal.jsx`, `PropuestaModal.jsx`, `SeguimientoProspectos.jsx`) y si se
+   actualiza la vitrina publicada.
+5. Si se ejecutan pruebas históricas (`prueba-etapa3..7`), pueden volver a crear
+   datos de ejemplo/simulación: usar una base temporal o limpiar después.
 
 ## Decisiones
+- App orientada a datos y clientes; solo datos reales en la base (83 negocios
+  OSM). Análisis/demos/propuestas y datos de prueba eliminados con backup.
+- Mapas con OpenStreetMap directo a coordenadas reales; Google Maps retirado de
+  la interfaz; sin scraping.
+- Datos gratis: TomTom (principal) + Geoapify (correo y huecos), ambos en
+  columnas externas separadas; sin scraping.
+- Correo: solo Geoapify lo aporta automáticamente; si no, se edita a mano.
+- Atribución obligatoria del plan gratis de Geoapify en la ficha.
+- WhatsApp con `wa.me` y mensaje editable; revisión y envío siempre humanos.
+- Historial de contactos en `comunicaciones`, borrado en cascada con el negocio.
+- Estados `analizado` y `propuesta_generada` se conservan por compatibilidad.
 - OpenStreetMap (Nominatim + Overpass): gratis, legal y sin tarjeta.
 - SQLite y migraciones propias; PostgreSQL/Alembic quedan para más adelante.
-- Gemini `gemini-flash-lite-latest` por REST con `responseSchema`, sin SDK.
-- Páginas con plantillas propias versionadas; nunca HTML generado por IA.
-- Propuesta única editable por negocio, sin volver a llamar a Gemini al regenerar.
-- `precio_propuesto` (referencia) separado de `ingreso_registrado_usd` (cobrado).
-- Nada se publica ni se envía sin revisión humana.
 - Excel propio con zipfile/XML (sin openpyxl en el proyecto); datos de prueba
-  separados de negocios reales. Correo capturado de `email`/`contact:email`.
+  separados de negocios reales.
+- Páginas con plantillas propias versionadas y propuesta única editable: código
+  histórico conservado, tablas vacías y fuera del flujo visible.
 
 ## Errores a evitar
 - Enviar JSON sin UTF-8 desde PowerShell (corrompe tildes).
 - Convertir a JSON respuestas HTML: mirar el `Content-Type`.
 - Arrancar uvicorn sin `--reload` y olvidar reiniciarlo tras cambios.
 - Abrir dos servidores Vite del mismo proyecto (`vite:command-lock`).
+- El puerto 5173 puede estar ocupado por otra app del usuario; no asumir que es
+  este proyecto (probar en 5174 con CORS temporal si hace falta).
 - Confiar en `ilike` para buscar sin tildes.
 - Usar conteos absolutos en pruebas: la base acumula datos.
+- Fechas del backend sin zona horaria: interpretarlas como UTC al mostrar.
 
 ## Deuda técnica
 - Pruebas solo en PowerShell con backend arriba; no hay pytest ni E2E.
-- La auditoría web lee el HTML inicial y no ejecuta JavaScript.
+- Componentes y funciones del frontend de análisis/demos/propuestas quedaron sin
+  uso (no se borraron para no eliminar archivos sin permiso).
+- La vitrina pública y capturas antiguas todavía muestran demos/propuestas y
+  enlaces/menciones a Google Maps.

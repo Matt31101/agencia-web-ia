@@ -45,6 +45,47 @@ def normalizar_telefono(telefono: str | None) -> str:
     return digitos
 
 
+def numero_whatsapp(telefono: str | None, pais: str = "Uruguay") -> str:
+    """Devuelve el número internacional solo con dígitos, listo para wa.me.
+
+    Si el teléfono tiene varios números separados (por ejemplo con «;»), usa el
+    primero. Si ya empieza con el prefijo de Uruguay (598) o Argentina (54), lo
+    respeta; si es un número local, le agrega el prefijo del país configurado.
+    """
+    if not telefono:
+        return ""
+
+    partes = re.split(r"[;,\n/]| o ", telefono)
+    elegido = next((parte for parte in partes if re.search(r"\d", parte)), telefono)
+    digitos = re.sub(r"\D", "", elegido)
+    if not digitos:
+        return ""
+
+    if digitos.startswith("598") and len(digitos) >= 11:
+        return digitos
+    if digitos.startswith("54") and len(digitos) >= 10:
+        return digitos
+
+    pais_limpio = (pais or "").strip().lower()
+    if pais_limpio in ("argentina", "ar"):
+        prefijo = "54"
+    elif pais_limpio in ("uruguay", "uy", ""):
+        prefijo = "598"
+    else:
+        prefijo = ""
+
+    if digitos.startswith("0"):
+        digitos = digitos[1:]
+
+    if prefijo == "54":
+        # Los celulares argentinos llevan un 9 después del 54.
+        if not digitos.startswith("9"):
+            return f"54{digitos}"
+        return f"54{digitos}"
+
+    return f"{prefijo}{digitos}"
+
+
 def construir_texto_busqueda(
     nombre: str = "",
     direccion: str = "",

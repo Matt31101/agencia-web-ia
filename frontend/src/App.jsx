@@ -2,24 +2,32 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 import Buscador from './components/Buscador'
 import Dashboard from './components/Dashboard'
-import SeguimientoProspectos from './components/SeguimientoProspectos'
+import PanelClientes from './components/PanelClientes'
 import ClickSpark from './components/reactbits/ClickSpark/ClickSpark'
 
 const SELLOS = [
-  'OpenStreetMap gratis',
-  'Informes con IA',
-  'Sin tarjeta',
-  'Duplicados bloqueados',
+  'Datos de OpenStreetMap',
+  'Fichas de clientes',
+  'WhatsApp rápido',
+  'Sin envíos automáticos',
 ]
 
 export default function App() {
   const [conectado, setConectado] = useState(null) // null | true | false
   const [vista, setVista] = useState('panel')
-  const [busquedaProspecto, setBusquedaProspecto] = useState('')
+  const [objetivoCliente, setObjetivoCliente] = useState(null)
 
-  function irASeguimiento(nombreNegocio) {
-    setBusquedaProspecto(nombreNegocio)
-    setVista('prospectos')
+  function abrirClientes(objetivo = {}) {
+    setObjetivoCliente({ ...objetivo, ts: Date.now() })
+    setVista('clientes')
+  }
+
+  function abrirFichaProspecto(prospectoId) {
+    abrirClientes({ prospectoId })
+  }
+
+  function abrirFichaNegocio(negocio) {
+    abrirClientes({ negocioId: negocio.id })
   }
 
   useEffect(() => {
@@ -65,7 +73,7 @@ export default function App() {
                     Agencia Web IA
                   </p>
                   <p className="text-xs text-slate-500">
-                    Panel comercial · Etapa 8
+                    Panel de datos y clientes
                   </p>
                 </div>
               </div>
@@ -101,14 +109,15 @@ export default function App() {
 
             <div className="mt-10 max-w-3xl">
               <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-                Tu agencia, de un vistazo.{' '}
+                Tus negocios y clientes,{' '}
                 <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-fuchsia-300 bg-clip-text text-transparent">
-                  Avanza.
+                  ordenados.
                 </span>
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-                Busca negocios, prepara propuestas y organiza el seguimiento.
-                Cada contacto y cada publicación siguen bajo tu control.
+                Busca negocios reales, revisa su ficha con ubicación directa,
+                controla cómo va el proceso y abrí WhatsApp con un clic. Cada
+                mensaje lo revisás y lo enviás vos.
               </p>
             </div>
 
@@ -132,7 +141,7 @@ export default function App() {
             {[
               { id: 'panel', texto: 'Panel' },
               { id: 'negocios', texto: 'Negocios' },
-              { id: 'prospectos', texto: 'Prospectos' },
+              { id: 'clientes', texto: 'Clientes' },
             ].map((seccion) => (
               <button
                 key={seccion.id}
@@ -154,23 +163,23 @@ export default function App() {
             {vista === 'panel' ? (
               <Dashboard
                 onIrANegocios={() => setVista('negocios')}
-                onIrAProspectos={() => irASeguimiento('')}
-                onIrAProspecto={irASeguimiento}
+                onIrAClientes={abrirClientes}
+                onAbrirFicha={abrirFichaProspecto}
               />
             ) : vista === 'negocios' ? (
-              <Buscador />
+              <Buscador onAbrirFicha={abrirFichaNegocio} />
             ) : (
-              <SeguimientoProspectos busquedaInicial={busquedaProspecto} />
+              <PanelClientes objetivo={objetivoCliente} />
             )}
           </main>
 
           <footer className="mt-12 flex flex-col gap-2 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Datos de OpenStreetMap © colaboradores · ODbL. Úsalo de forma
-              responsable.
+              Datos y mapas: OpenStreetMap © colaboradores · ODbL. Ubicaciones
+              directas a coordenadas reales.
             </p>
             <p className="text-slate-600">
-              Cada mensaje pasa por tu revisión humana.
+              WhatsApp se abre con tu mensaje listo: nada se envía solo.
             </p>
           </footer>
         </div>

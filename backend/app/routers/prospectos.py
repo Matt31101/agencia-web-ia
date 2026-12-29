@@ -4,7 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.constantes import ESTADOS_PROSPECTO, ETIQUETAS_ESTADO
+from app.constantes import (
+    CANALES_COMUNICACION,
+    ESTADOS_PROSPECTO,
+    ETIQUETAS_CANAL,
+    ETIQUETAS_ESTADO,
+    ETIQUETAS_RESULTADO,
+    FUENTES_PRUEBA,
+    RESULTADOS_COMUNICACION,
+)
 from app.database import get_db
 from app.models.negocio import Negocio
 from app.models.prospecto import Prospecto
@@ -26,17 +34,24 @@ def obtener_o_404(db: Session, prospecto_id: int) -> Prospecto:
     return prospecto
 
 
-@router.get("/estados", summary="Estados posibles del proceso comercial")
+@router.get("/estados", summary="Estados, canales y resultados del proceso")
 def estados() -> dict:
     return {
         "estados": ESTADOS_PROSPECTO,
         "etiquetas": ETIQUETAS_ESTADO,
+        "canales": CANALES_COMUNICACION,
+        "etiquetas_canal": ETIQUETAS_CANAL,
+        "resultados": RESULTADOS_COMUNICACION,
+        "etiquetas_resultado": ETIQUETAS_RESULTADO,
     }
 
 
 @router.get("", response_model=list[ProspectoSalida], summary="Lista prospectos")
 def listar(
     estado: str | None = Query(None, description="Filtra por estado"),
+    incluir_prueba: bool = Query(
+        True, description="Incluir prospectos de negocios de ejemplo y simulación"
+    ),
     db: Session = Depends(get_db),
 ) -> list[Prospecto]:
     consulta = (
@@ -46,6 +61,9 @@ def listar(
     )
     if estado:
         consulta = consulta.where(Prospecto.estado == estado)
+    if not incluir_prueba:
+        reales = select(Negocio.id).where(~Negocio.fuente.in_(FUENTES_PRUEBA))
+        consulta = consulta.where(Prospecto.negocio_id.in_(reales))
     return list(db.scalars(consulta).all())
 
 

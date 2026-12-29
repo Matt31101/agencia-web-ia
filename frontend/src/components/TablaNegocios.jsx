@@ -1,3 +1,14 @@
+import {
+  categoriaVisible,
+  correoVisible,
+  direccionVisible,
+  mensajeWhatsappInicial,
+  sitioWebVisible,
+  telefonoVisible,
+  urlOpenStreetMap,
+  urlWhatsapp,
+} from '../utils/contacto'
+
 const COLORES_POTENCIAL = {
   alto: 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
   medio: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
@@ -6,9 +17,9 @@ const COLORES_POTENCIAL = {
 }
 
 const ETIQUETAS_POTENCIAL = {
-  alto: 'Alto',
-  medio: 'Medio',
-  bajo: 'Bajo',
+  alto: 'Potencial alto',
+  medio: 'Potencial medio',
+  bajo: 'Potencial bajo',
   desconocido: 'Sin evaluar',
 }
 
@@ -54,11 +65,12 @@ function BadgeWeb({ web }) {
 }
 
 function BadgePotencial({ valor }) {
+  const etiqueta = ETIQUETAS_POTENCIAL[valor] || valor || 'Sin evaluar'
   return (
     <Etiqueta
       className={COLORES_POTENCIAL[valor] ?? COLORES_POTENCIAL.desconocido}
     >
-      {ETIQUETAS_POTENCIAL[valor] ?? valor}
+      {etiqueta}
     </Etiqueta>
   )
 }
@@ -78,151 +90,63 @@ function BadgeFuente({ fuente }) {
   )
 }
 
-function PuntajeOportunidad({ valor }) {
-  if (valor == null) {
-    return (
-      <span className="whitespace-nowrap text-xs text-slate-600">
-        Sin analizar
-      </span>
-    )
-  }
-
-  const clase =
-    valor >= 70
-      ? 'bg-rose-500/15 text-rose-200 ring-rose-500/30'
-      : valor >= 40
-        ? 'bg-amber-500/15 text-amber-200 ring-amber-500/30'
-        : 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/30'
-
-  return (
-    <span
-      className={`inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-xs font-semibold ring-1 ring-inset ${clase}`}
-      title="Puntaje de oportunidad del último informe"
-    >
-      <span className="text-sm tabular-nums">{valor}</span>
-      <span className="text-[10px] font-normal opacity-70">/100</span>
-    </span>
-  )
-}
-
-function BotonAnalisis({ negocio, onAnalizar }) {
-  const tieneInforme = negocio.puntaje_oportunidad != null
-
-  return (
-    <button
-      type="button"
-      onClick={() => onAnalizar?.(negocio)}
-      aria-label={
-        tieneInforme
-          ? `Ver el informe de ${negocio.nombre}`
-          : `Analizar ${negocio.nombre} con IA`
-      }
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
-        tieneInforme
-          ? 'border border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
-          : 'bg-indigo-500/15 text-indigo-200 ring-1 ring-inset ring-indigo-500/30 hover:bg-indigo-500/25'
-      }`}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        className="h-3.5 w-3.5"
-        aria-hidden="true"
-      >
-        <path
-          d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z"
-          strokeLinejoin="round"
-        />
-      </svg>
-      {tieneInforme ? 'Ver informe' : 'Analizar'}
-    </button>
-  )
-}
-
-function BotonPagina({ negocio, onPagina }) {
-  const tienePagina = negocio.pagina_id != null
-
-  return (
-    <button
-      type="button"
-      onClick={() => onPagina?.(negocio)}
-      aria-label={
-        tienePagina
-          ? `Ver la página de demostración de ${negocio.nombre}`
-          : `Generar una página de demostración para ${negocio.nombre}`
-      }
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 ${
-        tienePagina
-          ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-          : 'border border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
-      }`}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        className="h-3.5 w-3.5"
-        aria-hidden="true"
-      >
-        <rect x="3" y="4" width="18" height="16" rx="2.5" />
-        <path d="M3 9h18M7 6.5h.01M10 6.5h.01" strokeLinecap="round" />
-      </svg>
-      {tienePagina ? 'Ver demo' : 'Generar demo'}
-    </button>
-  )
-}
-
-function BotonPropuesta({ negocio, onPropuesta }) {
-  const tienePropuesta = negocio.propuesta_id != null
-
-  return (
-    <button
-      type="button"
-      onClick={() => onPropuesta?.(negocio)}
-      aria-label={
-        tienePropuesta
-          ? `Ver la propuesta comercial de ${negocio.nombre}`
-          : `Generar una propuesta comercial para ${negocio.nombre}`
-      }
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300 ${
-        tienePropuesta
-          ? 'border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20'
-          : 'border border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20'
-      }`}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        className="h-3.5 w-3.5"
-        aria-hidden="true"
-      >
-        <path
-          d="M7 3h7l5 5v12a1 1 0 01-1 1H7a2 2 0 01-2-2V5a2 2 0 012-2z"
-          strokeLinejoin="round"
-        />
-        <path d="M14 3v5h5M9 13h6M9 17h4" strokeLinecap="round" />
-      </svg>
-      {tienePropuesta ? 'Ver propuesta' : 'Generar propuesta'}
-    </button>
-  )
-}
-
 function EnlaceWeb({ url }) {
   if (!url) return null
+  const enlace = /^https?:\/\//i.test(url) ? url : `https://${url}`
   return (
     <a
-      href={url}
+      href={enlace}
       target="_blank"
       rel="noreferrer noopener"
       className="text-xs text-indigo-400 underline underline-offset-2 transition hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
     >
       Abrir sitio ↗
     </a>
+  )
+}
+
+function EnlaceMapa({ negocio }) {
+  const enlace = urlOpenStreetMap(negocio)
+  if (!enlace) return null
+  return (
+    <a
+      href={enlace}
+      target="_blank"
+      rel="noreferrer noopener"
+      title="Abrir la ubicación exacta en OpenStreetMap"
+      className="text-xs text-sky-400 underline underline-offset-2 transition hover:text-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+    >
+      Ver ubicación ↗
+    </a>
+  )
+}
+
+function BotonWhatsapp({ negocio }) {
+  const enlace = urlWhatsapp(negocio, mensajeWhatsappInicial(negocio))
+  if (!enlace) return null
+  return (
+    <a
+      href={enlace}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={`Abrir WhatsApp con ${negocio.nombre}`}
+      className="inline-flex items-center whitespace-nowrap rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+    >
+      WhatsApp
+    </a>
+  )
+}
+
+function BotonFicha({ negocio, onAbrirFicha }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onAbrirFicha?.(negocio)}
+      aria-label={`Abrir ficha de ${negocio.nombre}`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 ring-1 ring-inset ring-indigo-500/30 transition hover:bg-indigo-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+    >
+      Ver ficha
+    </button>
   )
 }
 
@@ -239,13 +163,7 @@ function Cargando() {
   )
 }
 
-export default function TablaNegocios({
-  negocios,
-  cargando,
-  onAnalizar,
-  onPagina,
-  onPropuesta,
-}) {
+export default function TablaNegocios({ negocios, cargando, onAbrirFicha }) {
   if (cargando) return <Cargando />
 
   if (!negocios.length) {
@@ -268,92 +186,106 @@ export default function TablaNegocios({
     <>
       {/* Escritorio: tabla (desde 1024 px, para que la tablet use tarjetas) */}
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[940px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-500">
               <th className="py-3 pr-4 font-medium">Negocio</th>
               <th className="py-3 pr-4 font-medium">Ubicación</th>
               <th className="py-3 pr-4 font-medium">Contacto</th>
               <th className="py-3 pr-4 font-medium">Web</th>
-              <th className="py-3 pr-4 font-medium">Potencial</th>
+              <th className="py-3 pr-4 font-medium">Horarios</th>
               <th className="py-3 font-medium">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
-            {negocios.map((negocio) => (
+            {negocios.map((negocio) => {
+              const web = sitioWebVisible(negocio)
+              const correo = correoVisible(negocio)
+              const horarios =
+                negocio.horarios || negocio.horarios_google || ''
+              return (
               <tr
                 key={negocio.id}
                 className="align-top transition hover:bg-slate-800/20"
               >
                 <td className="py-3.5 pr-4">
                   <p className="font-medium text-slate-100">{negocio.nombre}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span className="text-xs text-slate-500">
-                      {negocio.categoria || 'Sin categoría'}
+                      {categoriaVisible(negocio) || 'Sin categoría'}
                     </span>
                     <BadgeFuente fuente={negocio.fuente} />
+                    <BadgePotencial valor={negocio.potencial} />
                   </div>
                 </td>
                 <td className="py-3.5 pr-4 text-slate-300">
-                  <p>{negocio.direccion || '—'}</p>
+                  <p>{direccionVisible(negocio) || '—'}</p>
                   <p className="text-xs text-slate-500">
-                    {[negocio.barrio, negocio.ciudad].filter(Boolean).join(', ')}
+                    {[negocio.barrio, negocio.ciudad]
+                      .filter(Boolean)
+                      .join(', ')}
                   </p>
+                  <div className="mt-1">
+                    <EnlaceMapa negocio={negocio} />
+                  </div>
                 </td>
                 <td className="py-3.5 pr-4 text-slate-300">
-                  <p>{negocio.telefono || '—'}</p>
-                  {negocio.correo && (
-                    <a
-                      href={`mailto:${negocio.correo}`}
-                      className="mt-1 block break-all text-xs text-slate-500 hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-                    >
-                      {negocio.correo}
-                    </a>
-                  )}
+                  <p>{telefonoVisible(negocio) || '—'}</p>
+                  <div className="mt-1 flex flex-col items-start gap-1">
+                    <BotonWhatsapp negocio={negocio} />
+                    {correo && (
+                      <a
+                        href={`mailto:${correo}`}
+                        className="break-all text-xs text-slate-500 hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                      >
+                        {correo}
+                      </a>
+                    )}
+                  </div>
                 </td>
                 <td className="py-3.5 pr-4">
                   <div className="flex flex-col items-start gap-1.5">
-                    <BadgeWeb web={negocio.sitio_web} />
-                    <EnlaceWeb url={negocio.sitio_web} />
+                    <BadgeWeb web={web} />
+                    <EnlaceWeb url={web} />
                   </div>
                 </td>
                 <td className="py-3.5 pr-4">
-                  <BadgePotencial valor={negocio.potencial} />
+                  {horarios ? (
+                    <p className="line-clamp-2 max-w-[190px] whitespace-pre-line text-xs text-slate-400">
+                      {horarios}
+                    </p>
+                  ) : (
+                    <span className="text-xs text-slate-600">—</span>
+                  )}
                 </td>
                 <td className="py-3.5">
-                  <div className="flex flex-col items-start gap-2">
-                    <div className="flex items-center gap-2">
-                      <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
-                      <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <BotonPagina negocio={negocio} onPagina={onPagina} />
-                      <BotonPropuesta
-                        negocio={negocio}
-                        onPropuesta={onPropuesta}
-                      />
-                    </div>
-                  </div>
+                  <BotonFicha negocio={negocio} onAbrirFicha={onAbrirFicha} />
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Móvil y tablet: tarjetas */}
       <ul className="space-y-3 lg:hidden">
-        {negocios.map((negocio) => (
+        {negocios.map((negocio) => {
+          const telefono = telefonoVisible(negocio)
+          const web = sitioWebVisible(negocio)
+          const correo = correoVisible(negocio)
+          const horarios = negocio.horarios || negocio.horarios_google || ''
+          return (
           <li
             key={negocio.id}
             className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 transition hover:border-slate-700"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium text-slate-100">{negocio.nombre}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <span className="text-xs text-slate-500">
-                    {negocio.categoria || 'Sin categoría'}
+                    {categoriaVisible(negocio) || 'Sin categoría'}
                   </span>
                   <BadgeFuente fuente={negocio.fuente} />
                 </div>
@@ -362,45 +294,44 @@ export default function TablaNegocios({
             </div>
 
             <p className="mt-3 text-sm text-slate-300">
-              {negocio.direccion || '—'}
+              {direccionVisible(negocio) || '—'}
             </p>
-            <p className="text-xs text-slate-500">
-              {[negocio.barrio, negocio.ciudad].filter(Boolean).join(', ')}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+              <span>
+                {[negocio.barrio, negocio.ciudad].filter(Boolean).join(', ')}
+              </span>
+              <EnlaceMapa negocio={negocio} />
+            </div>
+
+            {horarios && (
+              <p className="mt-2 line-clamp-2 whitespace-pre-line text-xs text-slate-500">
+                {horarios}
+              </p>
+            )}
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <BadgeWeb web={negocio.sitio_web} />
-              {negocio.telefono && (
-                <span className="text-xs text-slate-400">
-                  {negocio.telefono}
-                </span>
+              <BadgeWeb web={web} />
+              {telefono && (
+                <span className="text-xs text-slate-400">{telefono}</span>
               )}
-              {negocio.correo && (
+              <BotonWhatsapp negocio={negocio} />
+              {correo && (
                 <a
-                  href={`mailto:${negocio.correo}`}
+                  href={`mailto:${correo}`}
                   className="break-all text-xs text-slate-400 hover:text-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
                 >
-                  {negocio.correo}
+                  {correo}
                 </a>
               )}
-              <EnlaceWeb url={negocio.sitio_web} />
+              <EnlaceWeb url={web} />
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-3">
-              <div className="flex items-center gap-2">
-                <PuntajeOportunidad valor={negocio.puntaje_oportunidad} />
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <BotonAnalisis negocio={negocio} onAnalizar={onAnalizar} />
-                <BotonPagina negocio={negocio} onPagina={onPagina} />
-                <BotonPropuesta
-                  negocio={negocio}
-                  onPropuesta={onPropuesta}
-                />
-              </div>
+            <div className="mt-3 flex justify-end border-t border-slate-800/70 pt-3">
+              <BotonFicha negocio={negocio} onAbrirFicha={onAbrirFicha} />
             </div>
           </li>
-        ))}
+          )
+        })}
       </ul>
     </>
   )

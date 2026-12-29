@@ -99,19 +99,23 @@ def _formatear_fecha(valor: datetime | None) -> str:
 
 def _registro(negocio: Negocio) -> dict:
     prospecto = negocio.prospecto
+    latitud = negocio.latitud if negocio.latitud is not None else negocio.latitud_google
+    longitud = (
+        negocio.longitud if negocio.longitud is not None else negocio.longitud_google
+    )
     return {
         "id": negocio.id,
         "nombre": negocio.nombre,
-        "categoria": negocio.categoria,
-        "direccion": negocio.direccion,
+        "categoria": negocio.categoria or negocio.categoria_google,
+        "direccion": negocio.direccion or negocio.direccion_google,
         "ciudad": negocio.ciudad,
         "barrio": negocio.barrio,
-        "telefono": negocio.telefono,
-        "correo": getattr(negocio, "correo", ""),
-        "sitio_web": negocio.sitio_web,
-        "latitud": negocio.latitud,
-        "longitud": negocio.longitud,
-        "horarios": negocio.horarios,
+        "telefono": negocio.telefono or negocio.telefono_google,
+        "correo": getattr(negocio, "correo", "") or negocio.correo_google,
+        "sitio_web": negocio.sitio_web or negocio.sitio_web_google,
+        "latitud": latitud,
+        "longitud": longitud,
+        "horarios": negocio.horarios or negocio.horarios_google,
         "fuente": negocio.fuente,
         "fuente_id": negocio.fuente_id,
         "estado_analisis": negocio.estado_analisis,

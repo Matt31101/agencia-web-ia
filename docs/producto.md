@@ -7,21 +7,27 @@ sea negocio, datos o uso del sistema.
 ## 1. Qué es y para quién
 
 Plataforma que se ejecuta **en la computadora del dueño** y lo ayuda a llevar una
-agencia web asistida por IA:
+agencia web asistida por IA **orientada a datos y clientes**:
 
 1. Buscar negocios por ubicación y categoría.
 2. Recopilar información pública y autorizada.
 3. Guardarlos en una base de datos.
-4. Analizar su presencia digital.
-5. Detectar oportunidades comerciales.
-6. Generar una página web personalizada para cada negocio.
-7. Generar una propuesta comercial con vista previa.
-8. Preparar un mensaje personalizado.
-9. Gestionar el seguimiento de cada potencial cliente.
+4. Consultar fichas de clientes con toda la información del negocio (tipo
+   Google Maps) y un acceso directo a su ficha en Google Maps.
+5. Gestionar cómo va el proceso comercial de cada ficha y sus seguimientos.
+6. Abrir WhatsApp con un mensaje listo para revisar y enviar manualmente.
+7. Registrar el historial de contactos (fecha, canal, resultado y nota).
+8. Exportar los negocios a Excel.
 
 Objetivo: reducir al mínimo el trabajo manual. El usuario es una sola persona y
 es principiante en programación. La prioridad es **gratis o de bajo costo** y
 **sin GPU dedicada**.
+
+> **Cambio de alcance (diciembre 2026):** el análisis con IA, el generador de
+> páginas web de demostración y las propuestas comerciales se retiraron de la
+> interfaz para dejar una aplicación **solo de datos, fichas y contacto**. Los
+> datos y endpoints históricos se conservan sin borrar, pero no forman parte del
+> flujo visible.
 
 ## 2. Módulos y requisitos
 
@@ -35,112 +41,171 @@ es principiante en programación. La prioridad es **gratis o de bajo costo** y
   comercios). Es gratuita, legal y no requiere tarjeta.
 - Google Places queda como **conector opcional futuro**; no se implementa sin
   decisión y clave del usuario.
-- Debe existir un **modo simulación** para trabajar sin internet. Los datos
-  simulados se marcan como tales (ver §4) y nunca se presentan como reales.
+- La aplicación trabaja **solo con datos reales**: la base actual tiene 83
+  negocios de OpenStreetMap (todos con coordenadas reales). Los negocios
+  `ejemplo` y `simulacion` generados se eliminaron de la base, junto con las
+  páginas demo, los análisis y las propuestas históricas. El backend conserva
+  el parámetro `simular=true` y el endpoint de ejemplos solo para pruebas
+  técnicas; la interfaz no los ofrece ni los muestra.
 - Si OpenStreetMap no responde, se devuelve un error claro y se ofrece
-  reintentar o usar el modo simulación. Nunca se inventan datos reales.
+  reintentar. Nunca se inventan datos reales.
 
 ### B. Base de datos
 
 Campos obligatorios por negocio: nombre, categoría, dirección, teléfono
 público, página web, ubicación (latitud y longitud), horarios, fuente de
-información, estado de análisis, potencial comercial y fecha de recopilación.
+información, estado de análisis (histórico), potencial comercial y fecha de
+recopilación. También se guardan correo y notas cuando existen.
 
 - **Evitar duplicados**: se rechaza un negocio si coincide la clave
   nombre + dirección (normalizados, sin tildes ni mayúsculas), el teléfono
   normalizado o el identificador de la fuente (`fuente` + `fuente_id`).
 - Cada negocio genera **automáticamente un prospecto** en estado `nuevo`.
+- Cada prospecto puede tener un **historial de comunicaciones** (tabla
+  `comunicaciones`, ver §D).
 - SQLite ahora; posibilidad de migrar a PostgreSQL sin rehacer la lógica.
 
-### C. Analizador con IA
+### C. Panel de clientes y Google Maps
 
-Para cada negocio debe determinar: si tiene página web, si esa web es antigua o
-mejorable, si tiene presencia digital, qué funcionalidades necesitaría, qué
-diseño es apropiado para su rubro y qué oportunidad comercial representa.
-Genera un **informe individual**.
+- Apartado **Clientes** con resumen (fichas totales, con teléfono, en proceso,
+  clientes y seguimientos atrasados), búsqueda por texto y filtros por estado
+  del proceso y por «solo con teléfono».
+- Cada ficha y cada tarjeta del panel de clientes muestra toda la información
+  del negocio: nombre, categoría, dirección, barrio y ciudad, teléfono, correo,
+  sitio web, horarios, coordenadas, fuente, potencial y notas. Si un dato no
+  existe en las fuentes se indica «Sin dato»; no se inventa.
+- La ficha incluye un **mapa incrustado de OpenStreetMap** y un botón **Abrir
+  ubicación en OpenStreetMap** que lleva directamente a las coordenadas reales
+  del negocio (`mlat`/`mlon`). Si no hubiera coordenadas, usa una búsqueda por
+  nombre y dirección. Google Maps se retiró de la interfaz porque no aportaba
+  datos útiles sin clave; no se raspa ninguna plataforma.
+- La ficha permite **editar los datos del negocio** (nombre, categoría,
+  teléfono, correo, dirección, barrio, ciudad, sitio web, horarios, latitud,
+  longitud y notas) con `PATCH /api/negocios/{id}`. Sirve para completar a mano
+  lo que falte, incluido el correo.
+- **Modo gratis (recomendado) con TomTom + Geoapify:** el botón **Actualizar
+  datos gratis** usa dos APIs oficiales con plan gratuito sin tarjeta:
+  - **TomTom Places Search API** (`TOMTOM_API_KEY`): 5.000 fichas/mes gratis;
+    aporta teléfono, sitio web, horarios, dirección, coordenadas y categorías.
+  - **Geoapify** (`GEOAPIFY_API_KEY`): 3.000 créditos/día gratis (basado en
+    OpenStreetMap); aporta teléfono, **correo electrónico**, sitio web,
+    horarios, dirección, coordenadas y categorías. Exige atribución
+    («Powered by Geoapify» y OpenStreetMap).
+  Si están las dos claves, TomTom aporta los datos principales y Geoapify
+  completa lo que falte y el correo. Si falla una, se guarda lo de la otra y se
+  muestra un aviso. Ninguno de los dos entrega estrellas, reseñas ni fotos.
+- El conector de Google Places y el botón **Actualizar desde Google Maps** se
+  retiraron de la interfaz. Los endpoints históricos de Google quedan en el
+  backend solo por compatibilidad y no se usan desde la app.
+- El proveedor que llenó los datos externos se guarda en `proveedor_datos`
+  (`tomtom`, `geoapify` o `tomtom_geoapify`) y el correo externo en
+  `correo_google`; la ficha muestra de dónde vino cada dato y la atribución de
+  OpenStreetMap/Geoapify cuando corresponde. Los nombres internos de columnas
+  `*_google` se conservan por compatibilidad aunque ahora las llenan TomTom y
+  Geoapify.
+- Si el negocio tiene página web se abre en otra pestaña; si tiene teléfono se
+  puede llamar o abrir WhatsApp (también usa el teléfono de Google si el base
+  está vacío); si tiene correo se puede escribir.
+- Los datos mostrados son los propios de la base (OpenStreetMap, carga manual,
+  simulación marcada o Google Places oficial); no se completan con datos
+  inventados.
 
-### D. Generador de páginas web
+### D. Proceso comercial y contacto por WhatsApp
 
-- Una página personalizada por negocio, responsive, moderna y profesional.
-- Contenido determinístico por rubro: gastronomía (menú, reservas), inmobiliaria
-  (propiedades, filtros, formularios), barbería (servicios, reservas), gimnasio
-  (planes, horarios), tienda (catálogo, contacto) y servicios como respaldo.
-- La composición visual varía aleatoriamente entre modelos sencillos y paletas
-  coordinadas. Por negocio recorre los cuatro modelos sin repetir ninguno de las
-  tres versiones anteriores; la paleta tampoco se repite dos veces seguidas.
-- Usa los datos públicos del negocio y, si existe, su último informe de IA.
-- Cada página debe poder **visualizarse antes de publicarse**.
-- La vista previa lleva un aviso visible y contenidos de ejemplo; no se inventan
-  precios, platos ni propiedades.
-- Cada regeneración crea una versión nueva y conserva las anteriores.
-- El HTML se puede descargar. **No existe publicación automática.**
+Estados del proceso, en este orden:
 
-### E. Generador de propuestas
+`nuevo` → `contactado` → `interesado` → `cliente` → `rechazado`
 
-Una propuesta individual por negocio con: nombre del negocio, problemas
-digitales detectados, solución propuesta, vista previa (captura o enlace),
-funcionalidades recomendadas, **precio editable** y mensaje comercial
-personalizado.
+Los estados históricos `analizado` y `propuesta_generada` se retiraron de la
+interfaz; los prospectos que quedaban en esos estados se pasaron a `nuevo`.
 
-### F. Contacto y seguimiento
+- En cada ficha se puede cambiar el estado, el próximo contacto, el presupuesto
+  propuesto en USD, el ingreso cobrado en USD y las notas del seguimiento.
+- **Contacto rápido por WhatsApp**: botón que abre `wa.me` con el número
+  internacional del negocio y un mensaje editable ya escrito. El usuario revisa
+  y envía manualmente; la app **nunca envía mensajes sola**.
+- El número para WhatsApp se calcula desde el teléfono guardado: se usa el
+  primer número si hay varios, se respeta el prefijo internacional (598
+  Uruguay o 54 Argentina) y si es local se agrega el prefijo del país
+  configurado con `PAIS`.
+- **Historial de comunicaciones**: cada registro guarda fecha, canal, resultado
+  y nota. Canales: `whatsapp`, `llamada`, `correo`, `reunion`, `presencial`,
+  `otro`. Resultados: `sin_respuesta`, `respondio`, `interesado`,
+  `reunion_agendada`, `cliente_cerrado`, `no_interesado`, `otro`.
+- Al registrar un contacto se puede indicar un `estado_nuevo` para actualizar el
+  proceso en la misma operación. Los registros se pueden eliminar del historial.
+- Borrar un negocio borra en cascada su prospecto, su historial y sus datos
+  históricos.
 
-Panel de prospectos con estos estados, en este orden:
+### E. Panel de control
 
-`nuevo` → `analizado` → `propuesta_generada` → `contactado` → `interesado` →
-`cliente` → `rechazado`
+Muestra: negocios reales en la base, con página web, sin página web, con
+teléfono, potencial medio o alto, clientes, contactos registrados e ingresos
+cobrados en USD. Los negocios de prueba (`ejemplo` y `simulacion`) no cuentan en
+estas métricas ni en la distribución por estado, agenda o últimos contactos.
+También muestra la distribución de fichas por estado del proceso, los
+seguimientos vencidos / de hoy / de los próximos 7 días y los últimos 5
+contactos registrados. Los avisos de seguimiento solo organizan el trabajo: no
+cambian el estado, no reprograman fechas y no contactan al negocio.
 
-- Se preparan correos y mensajes personalizados.
-- **Prohibido el envío masivo y el contacto automático** sin autorización y
-  revisión humana.
-- El panel puede señalar automáticamente seguimientos vencidos, de hoy y de
-  los próximos 7 días. El aviso solo organiza el trabajo: no cambia el estado,
-  no reprograma fechas y no contacta al negocio.
+La API acepta `incluir_prueba=false` en `/api/negocios` y `/api/prospectos`
+para excluir los datos de prueba (la interfaz lo usa siempre). Por defecto la
+API los incluye para no romper compatibilidad y pruebas históricas.
 
-## 3. Panel de control
+### F. Seguimiento y exportación
 
-Debe mostrar: total de negocios encontrados, negocios sin página web,
-oportunidades detectadas, páginas generadas, propuestas pendientes, clientes
-conseguidos e ingresos registrados. Con botones para ejecutar cada proceso
-manualmente. Los ingresos registrados representan dinero realmente cobrado y
-se guardan aparte del precio propuesto; ambos importes se expresan en USD.
+- La agenda de seguimientos señala automáticamente vencidos, de hoy y de los
+  próximos 7 días. Cada aviso abre la ficha correspondiente.
+- La exportación a Excel (`GET /api/negocios/exportar.xlsx`) mantiene tres
+  hojas: Negocios reales, Datos de prueba y Resumen.
+- Los ingresos registrados representan dinero realmente cobrado y se guardan
+  aparte del presupuesto propuesto; ambos importes se expresan en USD.
 
-## 4. Datos y convenciones reales del sistema
+## 3. Datos y convenciones reales del sistema
 
-- **Estados de análisis:** `pendiente`, `analizado`, `error`.
+- **Estados de análisis (histórico):** `pendiente`, `analizado`, `error`.
 - **Potencial comercial:** `desconocido`, `bajo`, `medio`, `alto`.
 - **Fuentes registradas:** `manual`, `ejemplo`, `openstreetmap`, `simulacion`.
-- Todo negocio simulado lleva `fuente = "simulacion"` y una nota que lo declara
-  como dato de prueba no real.
-- **Heurística provisional (etapas 4–5):** negocio sin web → potencial `alto`;
+- Los datos con `fuente` `ejemplo` o `simulacion` no deben usarse en producción:
+  la interfaz los oculta y la base actual ya no tiene ninguno.
+- **Heurística de potencial (histórica):** negocio sin web → potencial `alto`;
   con web → `desconocido` hasta el análisis de IA.
-- **Rubros de página:** `gastronomia`, `inmobiliaria`, `barberia`, `gimnasio`,
-  `tienda` y `servicios` (respaldo). Se detectan desde la categoría del negocio.
-- **Versiones de página:** la tabla `paginas` guarda el HTML; el negocio expone
-  la última con `pagina_id` y `fecha_pagina`. Borrar el negocio borra sus páginas.
-- La generación de páginas no consume IA ni servicios externos: es local y
-  gratuita. El contenido se mantiene; composición y paleta se eligen localmente
-  al azar con reglas para variar entre versiones.
+- **Tablas históricas conservadas:** `analisis` (informes de IA), `paginas`
+  (páginas demo) y `propuestas` (propuestas comerciales). No se borran datos.
 - La búsqueda ignora tildes, mayúsculas y el orden de las palabras.
 - Los teléfonos se comparan solo por dígitos, quitando el prefijo internacional
   (598 de Uruguay o 54 de Argentina) y el 0 inicial.
 - Los datos de ejemplo (`fuente = "ejemplo"`) usan teléfonos con bloque 555 de
   ficción, que no pertenecen a negocios reales.
-- El país de las búsquedas se configura con `PAIS` en `backend/.env`
-  (por defecto `Uruguay`).
+- El país de las búsquedas y del prefijo de WhatsApp se configura con `PAIS` en
+  `backend/.env` (por defecto `Uruguay`).
+- Las claves activas se configuran en `backend/.env`: `TOMTOM_API_KEY` y
+  `GEOAPIFY_API_KEY` (gratis, sin tarjeta). `GOOGLE_PLACES_API_KEY` queda como
+  variable histórica sin uso en la interfaz. Los campos externos `*_google` de
+  `negocios` quedan vacíos si no se sincronizó. Los límites gratuitos pueden
+  cambiar según cada proveedor.
 
-## 5. Límites legales y éticos (no negociables)
+## 4. Límites legales y éticos (no negociables)
 
 - Solo información pública y autorizada; nada de scraping prohibido.
 - Respetar privacidad, protección de datos y normas de comunicaciones
   comerciales.
-- Ningún mensaje se envía solo: siempre pasa por revisión humana.
+- Ningún mensaje se envía solo: WhatsApp se abre con el texto listo y siempre
+  pasa por revisión y envío humano.
 - No se publica ninguna web de un negocio sin su permiso.
+- Los mapas y enlaces de ubicación usan OpenStreetMap (© colaboradores, ODbL)
+  directamente sobre las coordenadas reales; prohibido raspar Google Maps u
+  otras plataformas.
+- TomTom y Geoapify se usan solo mediante sus APIs oficiales con clave; si se
+  usa el plan gratuito de Geoapify se muestra su atribución y la de
+  OpenStreetMap.
 
-## 6. Restricciones técnicas del producto
+## 5. Restricciones técnicas del producto
 
 - Debe funcionar sin GPU dedicada y sin servicios de pago obligatorios.
 - Docker **no** se usa; PostgreSQL **no** se usa todavía.
-- La IA se consume por API en la nube (no modelos locales).
+- La IA se consume por API en la nube (no modelos locales); hoy no es necesaria
+  para el flujo visible.
 - La base y los archivos generados viven en la carpeta `datos/` y no se
   versionan.
 - El sistema debe poder crecer por etapas sin rehacer lo anterior.

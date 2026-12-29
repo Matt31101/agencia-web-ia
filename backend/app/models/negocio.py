@@ -1,9 +1,10 @@
 """Tabla de negocios (MÓDULO B del proyecto)."""
 
+import json
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Float, String, Text
+from sqlalchemy import DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -41,6 +42,34 @@ class Negocio(Base):
     # --- Origen del dato ---
     fuente: Mapped[str] = mapped_column(String(80), default="manual")
     fuente_id: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+
+    # --- Datos externos de fichas (Google Places / TomTom / Geoapify) ---
+    # Se guardan aparte de los campos base para no pisar datos de OpenStreetMap
+    # ni afectar las claves de duplicados. Los nombres *_google se conservan
+    # por compatibilidad aunque también los llenen TomTom y Geoapify.
+    proveedor_datos: Mapped[str] = mapped_column(String(40), default="")
+    google_place_id: Mapped[str] = mapped_column(String(200), default="")
+    google_maps_url: Mapped[str] = mapped_column(String(500), default="")
+    telefono_google: Mapped[str] = mapped_column(String(60), default="")
+    correo_google: Mapped[str] = mapped_column(String(200), default="")
+    sitio_web_google: Mapped[str] = mapped_column(String(300), default="")
+    direccion_google: Mapped[str] = mapped_column(String(300), default="")
+    categoria_google: Mapped[str] = mapped_column(String(120), default="")
+    latitud_google: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitud_google: Mapped[float | None] = mapped_column(Float, nullable=True)
+    calificacion_google: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_resenas_google: Mapped[int] = mapped_column(Integer, default=0)
+    nivel_precio_google: Mapped[str] = mapped_column(String(40), default="")
+    estado_google: Mapped[str] = mapped_column(String(60), default="")
+    tipos_google: Mapped[str] = mapped_column(Text, default="")
+    resumen_google: Mapped[str] = mapped_column(Text, default="")
+    horarios_google: Mapped[str] = mapped_column(Text, default="")
+    resenas_google_json: Mapped[str] = mapped_column(Text, default="")
+    foto_google: Mapped[str] = mapped_column(Text, default="")
+    foto_google_autor: Mapped[str] = mapped_column(String(200), default="")
+    actualizado_google_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # --- Análisis ---
     estado_analisis: Mapped[str] = mapped_column(
@@ -118,6 +147,26 @@ class Negocio(Base):
     def fecha_pagina(self) -> datetime | None:
         """Fecha de la última página generada, o None si todavía no hay."""
         return self.paginas[0].creado_en if self.paginas else None
+
+    @property
+    def whatsapp(self) -> str:
+        """Número internacional solo con dígitos para abrir un chat de WhatsApp."""
+        from app.config import settings
+        from app.services.normalizacion import numero_whatsapp
+
+        telefono = self.telefono or self.telefono_google
+        return numero_whatsapp(telefono, settings.pais)
+
+    @property
+    def resenas_google_detalle(self) -> list[dict]:
+        """Reseñas de Google guardadas como JSON, listas para la API."""
+        if not self.resenas_google_json:
+            return []
+        try:
+            datos = json.loads(self.resenas_google_json)
+        except (TypeError, ValueError):
+            return []
+        return datos if isinstance(datos, list) else []
 
     @property
     def propuesta_id(self) -> int | None:

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, API_URL } from '../api'
-import AnalisisModal from './AnalisisModal'
-import PaginaModal from './PaginaModal'
-import PropuestaModal from './PropuestaModal'
+import {
+  correoVisible,
+  sitioWebVisible,
+  telefonoVisible,
+} from '../utils/contacto'
 import StarBorder from './reactbits/StarBorder/StarBorder'
 import TablaNegocios from './TablaNegocios'
 import TarjetaSpotlight from './TarjetaSpotlight'
@@ -23,7 +25,6 @@ const FORMULARIO_INICIAL = {
   categoria: 'Restaurante',
   radio_km: 1,
   cantidad: 20,
-  simular: false,
 }
 
 function Campo({ etiqueta, children }) {
@@ -40,7 +41,7 @@ function Campo({ etiqueta, children }) {
 const CLASE_INPUT =
   'w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20'
 
-export default function Buscador() {
+export default function Buscador({ onAbrirFicha }) {
   const [categorias, setCategorias] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL)
   const [buscando, setBuscando] = useState(false)
@@ -48,11 +49,6 @@ export default function Buscador() {
   const [error, setError] = useState('')
   const [negocios, setNegocios] = useState([])
   const [cargandoLista, setCargandoLista] = useState(true)
-  const [negocioAbierto, setNegocioAbierto] = useState(null)
-  const [negocioPagina, setNegocioPagina] = useState(null)
-  const [negocioPropuesta, setNegocioPropuesta] = useState(null)
-  const [totalPaginas, setTotalPaginas] = useState(0)
-  const [totalPropuestas, setTotalPropuestas] = useState(0)
 
   async function cargarNegocios() {
     setCargandoLista(true)
@@ -65,32 +61,12 @@ export default function Buscador() {
     }
   }
 
-  async function cargarPaginas() {
-    try {
-      const datos = await api.estadoPaginas()
-      setTotalPaginas(datos.total)
-    } catch {
-      /* la métrica es secundaria: no bloquea el resto de la pantalla */
-    }
-  }
-
-  async function cargarPropuestas() {
-    try {
-      const datos = await api.estadoPropuestas()
-      setTotalPropuestas(datos.total)
-    } catch {
-      /* la métrica es secundaria: no bloquea el resto de la pantalla */
-    }
-  }
-
   useEffect(() => {
     api
       .categorias()
       .then((datos) => setCategorias(datos.categorias))
       .catch((fallo) => setError(fallo.message))
     cargarNegocios()
-    cargarPaginas()
-    cargarPropuestas()
   }, [])
 
   function cambiar(campo, valor) {
@@ -106,6 +82,7 @@ export default function Buscador() {
     try {
       const datos = await api.buscar({
         ...formulario,
+        simular: false,
         radio_km: Number(formulario.radio_km),
         cantidad: Number(formulario.cantidad),
       })
@@ -118,31 +95,34 @@ export default function Buscador() {
     }
   }
 
-  const sinWeb = negocios.filter((negocio) => !negocio.sitio_web).length
-  const conWeb = negocios.length - sinWeb
-  const analizados = negocios.filter(
-    (negocio) => negocio.puntaje_oportunidad != null,
+  const sinWeb = negocios.filter(
+    (negocio) => !sitioWebVisible(negocio),
   ).length
-  const esSimulacion = resultado?.modo === 'simulacion'
+  const conWeb = negocios.length - sinWeb
+  const conTelefono = negocios.filter((negocio) =>
+    Boolean(telefonoVisible(negocio)),
+  ).length
+  const conCorreo = negocios.filter((negocio) =>
+    Boolean(correoVisible(negocio)),
+  ).length
+  const conHorarios = negocios.filter(
+    (negocio) => negocio.horarios || negocio.horarios_google,
+  ).length
 
   const estadisticas = [
     { etiqueta: 'En tu base', valor: negocios.length, tono: 'text-slate-100' },
     { etiqueta: 'Sin web', valor: sinWeb, tono: 'text-rose-300' },
     { etiqueta: 'Con web', valor: conWeb, tono: 'text-emerald-300' },
     {
-      etiqueta: 'Analizados',
-      valor: analizados,
-      tono: 'text-indigo-300',
+      etiqueta: 'Con teléfono',
+      valor: conTelefono,
+      tono: 'text-sky-300',
     },
+    { etiqueta: 'Con correo', valor: conCorreo, tono: 'text-indigo-300' },
     {
-      etiqueta: 'Páginas demo',
-      valor: totalPaginas,
-      tono: 'text-cyan-300',
-    },
-    {
-      etiqueta: 'Propuestas',
-      valor: totalPropuestas,
-      tono: 'text-fuchsia-300',
+      etiqueta: 'Con horarios',
+      valor: conHorarios,
+      tono: 'text-violet-300',
     },
   ]
 
@@ -168,6 +148,12 @@ export default function Buscador() {
         ))}
       </section>
 
+      <p className="-mt-5 text-xs text-slate-500">
+        Solo se muestran negocios reales. Los datos de prueba
+        (ejemplo/simulación) quedan ocultos; se conservan en la base y en el
+        Excel.
+      </p>
+
       {/* ---------- Formulario ---------- */}
       <TarjetaSpotlight>
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -180,19 +166,9 @@ export default function Buscador() {
               base.
             </p>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
-              esSimulacion
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
-                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                esSimulacion ? 'bg-amber-300' : 'bg-emerald-300'
-              }`}
-            />
-            {esSimulacion ? 'Modo simulación' : 'OpenStreetMap'}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            OpenStreetMap
           </span>
         </div>
 
@@ -262,21 +238,7 @@ export default function Buscador() {
             </select>
           </Campo>
 
-          <div className="flex flex-col justify-end gap-3">
-            <label className="flex items-center gap-2.5 text-sm text-slate-300">
-              <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
-                <input
-                  type="checkbox"
-                  checked={formulario.simular}
-                  onChange={(e) => cambiar('simular', e.target.checked)}
-                  className="peer sr-only"
-                />
-                <span className="absolute inset-0 rounded-full bg-slate-700 transition peer-checked:bg-indigo-500 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950" />
-                <span className="absolute left-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
-              </span>
-              Modo simulación (sin internet)
-            </label>
-
+          <div className="flex flex-col justify-end">
             <StarBorder
               type="submit"
               disabled={buscando}
@@ -385,6 +347,10 @@ export default function Buscador() {
                 <span className="text-slate-500"> · {sinWeb} sin web</span>
               )}
             </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Abrí una ficha para ver todos sus datos, el proceso y el botón de
+              WhatsApp.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -407,53 +373,10 @@ export default function Buscador() {
           <TablaNegocios
             negocios={negocios}
             cargando={cargandoLista}
-            onAnalizar={setNegocioAbierto}
-            onPagina={setNegocioPagina}
-            onPropuesta={setNegocioPropuesta}
+            onAbrirFicha={onAbrirFicha}
           />
         </div>
       </TarjetaSpotlight>
-
-      {negocioAbierto && (
-        <AnalisisModal
-          negocio={negocioAbierto}
-          onCerrar={() => setNegocioAbierto(null)}
-          onActualizado={cargarNegocios}
-        />
-      )}
-
-      {negocioPagina && (
-        <PaginaModal
-          negocio={negocioPagina}
-          onCerrar={() => setNegocioPagina(null)}
-          onActualizado={() => {
-            cargarNegocios()
-            cargarPaginas()
-          }}
-        />
-      )}
-
-      {negocioPropuesta && (
-        <PropuestaModal
-          negocio={
-            negocios.find((item) => item.id === negocioPropuesta.id) ??
-            negocioPropuesta
-          }
-          onCerrar={() => setNegocioPropuesta(null)}
-          onActualizado={() => {
-            cargarNegocios()
-            cargarPropuestas()
-          }}
-          onAbrirAnalisis={(negocio) => {
-            setNegocioPropuesta(null)
-            setNegocioAbierto(negocio)
-          }}
-          onAbrirPagina={(negocio) => {
-            setNegocioPropuesta(null)
-            setNegocioPagina(negocio)
-          }}
-        />
-      )}
     </div>
   )
 }

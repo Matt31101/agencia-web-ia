@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     # Buscador de negocios (ETAPA 4, opcional).
     google_places_api_key: str = ""
 
+    # Datos gratis para las fichas (opcionales, sin tarjeta).
+    # TomTom Places Search API (5.000 fichas/mes gratis) y Geoapify (3.000
+    # créditos/día gratis, basado en OpenStreetMap, incluye correo).
+    tomtom_api_key: str = ""
+    geoapify_api_key: str = ""
+
     # País que se agrega a las búsquedas de OpenStreetMap. Cambialo si algún
     # día prospectás en otro país (por ejemplo: Argentina).
     pais: str = "Uruguay"

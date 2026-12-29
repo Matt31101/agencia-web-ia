@@ -53,6 +53,14 @@ class NegocioActualizar(BaseModel):
     notas: str | None = None
 
 
+class ResenaGoogle(BaseModel):
+    autor: str = ""
+    calificacion: float | None = None
+    texto: str = ""
+    fecha_relativa: str = ""
+    fecha: str = ""
+
+
 class NegocioSalida(NegocioBase):
     """Lo que devuelve la API. Incluye id, fechas y el último análisis."""
 
@@ -60,6 +68,29 @@ class NegocioSalida(NegocioBase):
     fecha_recopilacion: datetime
     creado_en: datetime
     actualizado_en: datetime
+
+    # Datos externos (Google Places / TomTom / Geoapify), opcionales.
+    proveedor_datos: str = ""
+    google_place_id: str = ""
+    google_maps_url: str = ""
+    telefono_google: str = ""
+    correo_google: str = ""
+    sitio_web_google: str = ""
+    direccion_google: str = ""
+    categoria_google: str = ""
+    latitud_google: float | None = None
+    longitud_google: float | None = None
+    calificacion_google: float | None = None
+    total_resenas_google: int = 0
+    nivel_precio_google: str = ""
+    estado_google: str = ""
+    tipos_google: str = ""
+    resumen_google: str = ""
+    horarios_google: str = ""
+    resenas_google_detalle: list[ResenaGoogle] = Field(default_factory=list)
+    foto_google: str = ""
+    foto_google_autor: str = ""
+    actualizado_google_en: datetime | None = None
 
     # Se calculan desde la relación con los informes de IA.
     puntaje_oportunidad: int | None = None
@@ -73,4 +104,15 @@ class NegocioSalida(NegocioBase):
     propuesta_id: int | None = None
     fecha_propuesta: datetime | None = None
 
+    # Número internacional listo para wa.me (se calcula desde el teléfono).
+    whatsapp: str = ""
+
     model_config = ConfigDict(from_attributes=True)
+
+
+class RespuestaDatosGratis(BaseModel):
+    """Resultado de actualizar una ficha con TomTom y/o Geoapify."""
+
+    negocio: NegocioSalida
+    proveedores: list[str] = Field(default_factory=list)
+    avisos: list[str] = Field(default_factory=list)

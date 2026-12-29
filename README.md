@@ -1,7 +1,15 @@
 # Agencia Web IA
 
-Plataforma local que encuentra negocios, analiza su presencia digital con IA,
-genera webs personalizadas y prepara propuestas comerciales.
+Aplicación local **de datos y clientes** para una agencia web: busca negocios
+reales en OpenStreetMap, los guarda en SQLite y los organiza en fichas con
+ubicación directa, estado del proceso, botón rápido de WhatsApp e historial de
+contactos. El usuario revisa y envía cada mensaje manualmente.
+
+> **Cambio de alcance (diciembre 2026):** el análisis con IA, las páginas web de
+> demostración, las propuestas comerciales y Google Maps se retiraron de la
+> interfaz. La base actual quedó solo con los 83 negocios reales de
+> OpenStreetMap; los registros generados se eliminaron (hay copia de seguridad
+> en `datos/agencia-backup-*.db`).
 
 ## Requisitos ya instalados
 
@@ -25,14 +33,17 @@ agencia-web/
 │   │   ├── main.py       arranque del servidor
 │   │   ├── config.py     configuración y rutas
 │   │   ├── database.py   conexión SQLite
-│   │   ├── models/       tablas
+│   │   ├── migraciones.py cambios suaves sin borrar datos
+│   │   ├── models/       tablas (negocio, prospecto, comunicacion y legado)
 │   │   ├── schemas/      validación
 │   │   ├── routers/      endpoints
-│   │   └── services/     IA, buscador, generadores
+│   │   └── services/     buscador, normalización, dashboard, Excel
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/         React + Vite + Tailwind
-│   └── src/components/reactbits/  animaciones sin dependencias
+│   └── src/
+│       ├── components/   Dashboard, Buscador, PanelClientes, FichaClienteModal
+│       └── utils/        enlaces de WhatsApp, OpenStreetMap y fechas
 ├── pruebas/          scripts PowerShell de verificación
 ├── docs/             constitución y reglas del producto
 ├── AGENTS.md         guía del agente
@@ -66,35 +77,57 @@ npm run dev
 
 Debes ver **"Backend conectado"** en verde.
 
-## Configuración y secretos
+## Configuración
 
-Copia `backend\.env.example` a `backend\.env` y completa `GEMINI_API_KEY` con tu
-clave gratuita de https://aistudio.google.com/apikey. El archivo `.env` nunca se
-sube a Git. OpenStreetMap funciona sin claves ni tarjeta. Google Places es un
-conector opcional que todavía no está activo (`GOOGLE_PLACES_API_KEY=` vacío).
+Copia `backend\.env.example` a `backend\.env` si necesitas cambiar valores. El
+archivo `.env` nunca se sube a Git.
 
-El país de las búsquedas se controla con `PAIS=Uruguay` (por defecto). La
-interfaz arranca en **Montevideo / Pocitos**; cambia la ciudad y el barrio cuando
-quieras prospectar otra zona.
+- `PAIS=Uruguay` define el país de las búsquedas y el prefijo que se agrega a
+  los teléfonos locales para armar enlaces de WhatsApp (Uruguay 598 o Argentina
+  54).
+- OpenStreetMap funciona sin claves ni tarjeta.
+- `GEMINI_API_KEY` queda como variable opcional heredada; el flujo visible actual
+  no la necesita.
+- **Datos gratis (recomendado, sin tarjeta):**
+  - `TOMTOM_API_KEY` activa TomTom Places Search API (5.000 fichas/mes gratis):
+    teléfono, sitio web, horarios, dirección, ubicación y categorías. Se consigue
+    en https://developer.tomtom.com/
+  - `GEOAPIFY_API_KEY` activa Geoapify (3.000 créditos/día gratis, basado en
+    OpenStreetMap): teléfono, correo, web, horarios, dirección, ubicación y
+    categorías. Se consigue en https://myprojects.geoapify.com/ y requiere
+    mostrar «Powered by Geoapify» + atribución de OpenStreetMap.
+  - Con una o ambas claves funciona el botón **Actualizar datos gratis**. No
+    entregan estrellas, reseñas ni fotos.
+- `GOOGLE_PLACES_API_KEY` queda como variable histórica sin uso en la interfaz:
+  Google Maps se retiró de la app. Los endpoints antiguos de Google siguen en el
+  backend solo por compatibilidad y pruebas.
 
 ## Base de datos
 
-SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend.
+SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend y las
+migraciones nunca borran datos. La base actual tiene **83 negocios reales de
+OpenStreetMap**, 83 prospectos (todos en estado `nuevo`) y 0 comunicaciones; no
+quedan datos de ejemplo, simulación, páginas demo, análisis ni propuestas
+(copias de seguridad previas en `datos/agencia-backup-20261229-*.db`).
 
-- `negocios` → los datos de cada negocio (MÓDULO B).
-- `prospectos` → la ficha comercial de cada negocio (MÓDULO F), 1 por negocio.
-  Incluye `ingreso_registrado_usd`, que anotás manualmente cuando cobrás; no se
-  confunde con `precio_propuesto`.
-- `analisis` → historial de informes de IA de cada negocio (MÓDULO C).
-- `paginas` → versiones HTML de las páginas de demostración (MÓDULO D).
-- `propuestas` → propuesta comercial editable por negocio (MÓDULO E).
+- `negocios` → datos de cada negocio (nombre, categoría, dirección, teléfono,
+  correo, web, horarios, coordenadas, fuente, potencial, notas) y columnas
+  externas `*_google` con los datos de TomTom/Geoapify si se sincronizó la ficha
+  (teléfono, correo, dirección, coordenadas, horarios, categorías, resumen,
+  fecha y `proveedor_datos`).
+- `prospectos` → ficha comercial de cada negocio, 1 por negocio: estado del
+  proceso, presupuesto, ingreso cobrado, notas y próximo contacto.
+- `comunicaciones` → historial de contactos de cada prospecto: fecha, canal,
+  resultado y nota.
+- `analisis`, `paginas`, `propuestas` → tablas históricas vacías de las
+  funciones retiradas; se conservan por compatibilidad.
 
 **Duplicados:** un negocio se rechaza si coincide el nombre + dirección (sin
 tildes ni mayúsculas), el teléfono (normalizado) o el identificador externo de
-la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
+la fuente.
 
-**Migraciones:** si más adelante agregamos una columna, se declara en
-`backend/app/migraciones.py` y se aplica sola al arrancar, sin borrar datos.
+**Migraciones:** si se agrega una columna o tabla, se declara en el modelo y en
+`backend/app/migraciones.py`, y se aplica sola al arrancar sin borrar datos.
 
 ## API principal
 
@@ -102,159 +135,102 @@ la fuente. Los ejemplos de prueba se pueden cargar varias veces sin duplicar.
 |---|---|---|
 | GET | `/api/ping` | Comprobar que el backend vive |
 | GET | `/api/salud` | Comprobar base de datos + conteos |
-| GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `categoria`, `ciudad`, `potencial`, `estado_analisis`) |
+| GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `categoria`, `ciudad`, `potencial`, `incluir_prueba=false`, límite) |
 | GET | `/api/negocios/exportar.xlsx` | Descargar todos los negocios en Excel (3 hojas) |
 | POST | `/api/negocios` | Crear (rechaza duplicados con 409) |
-| POST | `/api/negocios/datos-ejemplo` | Cargar 5 negocios de prueba |
-| GET | `/api/negocios/{id}` | Detalle |
-| PATCH | `/api/negocios/{id}` | Editar |
-| DELETE | `/api/negocios/{id}` | Borrar (y su prospecto, análisis y páginas) |
-| GET | `/api/prospectos` | Listar prospectos (`?estado=`) |
-| GET | `/api/prospectos/estados` | Estados válidos |
-| PATCH | `/api/prospectos/{id}` | Cambiar estado, precios, ingreso cobrado, notas y próximo contacto |
-| GET | `/api/dashboard/resumen` | Métricas generales para el panel |
+| POST | `/api/negocios/datos-ejemplo` | Histórico de pruebas: carga 5 negocios de ejemplo (la UI no lo usa) |
+| GET | `/api/negocios/{id}` | Detalle (incluye `whatsapp` internacional y campos `*_google`) |
+| PATCH | `/api/negocios/{id}` | Editar datos del negocio (teléfono, correo, dirección, ubicación, etc.) |
+| DELETE | `/api/negocios/{id}` | Borrar (y su prospecto, historial y datos heredados) |
+| POST | `/api/negocios/{id}/datos-gratis` | Traer datos gratis de TomTom y/o Geoapify (claves gratuitas) |
+| POST | `/api/negocios/{id}/google-maps` | Heredado: Google Places ya no se usa en la interfaz |
+| GET | `/api/negocios/{id}/google-foto` | Heredado: foto de Google Places (no se usa en la interfaz) |
 | GET | `/api/busqueda/categorias` | Rubros disponibles para buscar |
-| POST | `/api/busqueda` | Buscar y guardar (OpenStreetMap o simulación) |
-| GET | `/api/analisis/estado` | Saber si la IA está configurada |
-| GET | `/api/negocios/{id}/analisis` | Historial de informes del negocio |
-| POST | `/api/negocios/{id}/analisis` | Auditar su web y generar un informe con IA |
-| GET | `/api/paginas/estado` | Contar las páginas generadas |
-| GET | `/api/negocios/{id}/paginas` | Historial de versiones del negocio |
-| POST | `/api/negocios/{id}/pagina` | Generar una versión nueva de su página |
-| GET | `/api/paginas/{id}/vista` | Ver el HTML de una versión |
-| GET | `/api/paginas/{id}/descargar` | Descargar el HTML de una versión |
-| GET | `/api/propuestas/estado` | Contar las propuestas generadas |
-| GET | `/api/negocios/{id}/propuesta` | Consultar la propuesta de un negocio |
-| POST | `/api/negocios/{id}/propuesta` | Generar o regenerar la propuesta del negocio |
-| GET | `/api/propuestas/{id}` | Detalle de una propuesta |
-| PATCH | `/api/propuestas/{id}` | Guardar precio en USD y mensaje editados |
+| POST | `/api/busqueda` | Buscar y guardar en OpenStreetMap (la UI siempre usa datos reales) |
+| GET | `/api/prospectos` | Listar prospectos (`?estado=`, `?incluir_prueba=false`) con su negocio |
+| GET | `/api/prospectos/estados` | Estados, canales, resultados y etiquetas |
+| PATCH | `/api/prospectos/{id}` | Cambiar estado, presupuesto, ingreso cobrado, notas y próximo contacto |
+| GET | `/api/prospectos/{id}/comunicaciones` | Historial de contactos de una ficha |
+| POST | `/api/prospectos/{id}/comunicaciones` | Registrar contacto (canal, resultado, nota, fecha y `estado_nuevo` opcional) |
+| DELETE | `/api/comunicaciones/{id}` | Eliminar un registro del historial |
+| GET | `/api/dashboard/resumen` | Métricas, estados del proceso, agenda y últimos contactos |
+
+Siguen disponibles por compatibilidad los endpoints históricos de análisis
+(`/api/negocios/{id}/analisis`), páginas (`/api/negocios/{id}/pagina`,
+`/api/paginas/...`) y propuestas (`/api/negocios/{id}/propuesta`,
+`/api/propuestas/...`). La interfaz ya no los muestra.
 
 Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
 
-## Análisis con IA
+## Panel de clientes y ubicación
 
-Cada informe combina dos partes:
+La pestaña **Clientes** muestra las 83 fichas de negocios reales con búsqueda
+por texto y filtros por estado del proceso o «solo con teléfono». Cada tarjeta
+muestra todos los campos disponibles del local: dirección, teléfono, correo,
+sitio web, categoría, barrio/ciudad, coordenadas y horarios (o «Sin dato» si la
+fuente no lo tiene). Los 83 locales se completaron con TomTom + Geoapify y con
+correos/resúmenes extraídos de sus webs públicas oficiales: 83 con dirección,
+68 con teléfono, 36 con sitio web, 48 con horarios, 10 con correo y 16 con
+resumen (backups previos en `datos/agencia-backup-enriquecido-*.db`,
+`...-tomtom-*.db` y `...-webs-*.db`). La base no tiene registros de prueba y la
+interfaz no ofrece modo simulación. Cada ficha incluye:
 
-1. **Auditoría real de la web** (sin IA): si responde, HTTPS, velocidad, título y
-   descripción para Google, adaptación a celulares, WhatsApp, redes sociales,
-   medición de visitas, año de copyright e imágenes sin texto alternativo.
-2. **Lectura comercial con Gemini**: resumen, fortalezas, debilidades,
-   oportunidades, servicios recomendados, diseño ideal y precio sugerido.
-
-El modelo por defecto es `gemini-flash-lite-latest` (nivel gratuito, sin GPU).
-Si Google lo retira, el alias sigue apuntando a un modelo vigente. Los informes
-se guardan con historial: podés volver a analizar el mismo negocio cuando
-cambie su web. La IA nunca inventa datos: recibe la auditoría y el texto público
-de la portada, y si no hay web lo dice explícitamente.
-
-**Limitación conocida:** la auditoría lee el HTML inicial y no ejecuta
-JavaScript, así que no ve contenido cargado por scripts ni mide anuncios. Es una
-foto rápida y honesta, no una auditoría profesional.
-
-## Páginas web de demostración
-
-El botón **Generar demo** de la tabla (o de las tarjetas en el celular) crea una
-página HTML con los datos públicos del negocio. No le pide el HTML a la IA: usa
-una plantilla determinística según el rubro (gastronomía, inmobiliaria, barbería,
-gimnasio, tienda o servicios) y, si existe, aprovecha el último informe de IA para
-los textos comerciales. La vista previa se muestra en un iframe y **nunca se
-publica en internet**.
-
-Las demos recorren cuatro composiciones sencillas (editorial, centrada,
-asimétrica y panorámica) y cinco paletas coordinadas. Cada negocio usa las
-cuatro composiciones antes de repetirlas; la paleta no se repite en dos versiones
-seguidas. La inmobiliaria conserva el estilo carbón, salvia y latón como una de
-las paletas disponibles. Las ilustraciones son abstractas: no se inventan fotos,
-inmuebles ni precios.
-
-- **Generar página** crea la primera versión; **Volver a generar** guarda una
-  versión nueva sin borrar la anterior. El negocio apunta siempre a la última.
-- **Descargar HTML** baja un archivo autocontenido, responsive y sin JavaScript.
-- El aviso **Vista previa** y los textos de ejemplo evitan que se confunda con
-  una web ya publicada.
-- Si faltan teléfono, horarios o dirección, esos bloques se omiten; no se dejan
-  enlaces vacíos.
-- Todos los datos se escapan antes de entrar al HTML, incluso un nombre con
-  `<script>`.
-
-El historial queda en la tabla `paginas`. Borrar un negocio también borra sus
-páginas, análisis y prospecto. La página no se puede editar a mano todavía: eso
-queda para una etapa posterior.
-
-## Propuestas comerciales
-
-El botón **Generar propuesta** (o **Ver propuesta**) abre un documento comercial
-armado con los datos públicos del negocio, su último informe de IA (si existe) y
-el enlace a su última página de demostración (si existe).
-
-- Si no hay informe de IA, genera una propuesta básica con problemas genéricos
-  honestos y deja el precio vacío para no inventar cifras.
-- Permite editar el **Precio (USD)** y el **Mensaje para el negocio**, guardar
-  los cambios y copiar el mensaje al portapapeles para revisión humana.
-- Al generar una propuesta, el prospecto pasa a `propuesta_generada` (sin
-  bajar estados más avanzados como `contactado`, `interesado` o `cliente`) y se
-  sincroniza `precio_propuesto`.
-- **Volver a generar** pide confirmación porque reemplaza el precio y el mensaje
-  editados. Nada se envía ni se publica automáticamente.
-- Para definir paquetes y condiciones antes de usar propuestas con clientes,
-  completá la [guía interna de preparación comercial](docs/preparacion-comercial.md).
+- **Información del negocio:** dirección, barrio/ciudad, teléfono, correo, sitio
+  web, horarios, coordenadas, fuente, potencial y notas. El botón **Editar
+  datos** permite completar o corregir todos esos campos a mano (incluido el
+  correo).
+- **Ubicación real:** mapa incrustado de **OpenStreetMap** y botón **Abrir
+  ubicación en OpenStreetMap** que lleva directamente a las coordenadas del
+  negocio. En las listas, **Ver ubicación ↗** abre la misma ubicación exacta.
+  Google Maps se retiró de la interfaz.
+- **Datos gratis (TomTom + Geoapify):** con `TOMTOM_API_KEY` y/o
+  `GEOAPIFY_API_KEY` configuradas, el botón **Actualizar datos gratis** trae
+  teléfono, correo (Geoapify), sitio web, dirección, coordenadas, categorías y
+  horarios. TomTom aporta los datos principales y Geoapify completa lo que falte
+  y el correo; si falla uno, guarda lo del otro y avisa. Incluye la atribución
+  exigida por Geoapify/OpenStreetMap.
+- **Cómo va el proceso:** estado, próximo contacto, presupuesto en USD, ingreso
+  cobrado en USD y notas del seguimiento.
+- **Contacto rápido por WhatsApp:** abre `wa.me` con el número internacional y un
+  mensaje editable ya escrito. El usuario revisa y envía manualmente; la app no
+  envía mensajes sola. También permite copiar el mensaje.
+- **Historial de contactos:** formulario para registrar fecha, canal, resultado
+  y nota, con opción de actualizar el estado del proceso, y lista de registros
+  anteriores que se pueden eliminar.
 
 ## Panel y seguimiento
 
-La pestaña **Panel** resume negocios, negocios sin web, oportunidades (potencial
-medio o alto), páginas generadas, propuestas pendientes, clientes e ingresos
-registrados. El conteo de páginas incluye sus versiones guardadas. Los ingresos
-son importes que anotaste como efectivamente cobrados en USD; el precio de una
-propuesta no se suma automáticamente.
+La pestaña **Panel** resume negocios totales, con web, sin web, con teléfono,
+potencial medio o alto, clientes, contactos registrados e ingresos cobrados.
+Muestra además cuántas fichas hay en cada estado del proceso, los seguimientos
+atrasados / de hoy / de los próximos 7 días y los últimos contactos anotados.
 
-En **Prospectos** podés filtrar por estado o buscar por nombre, cambiar la etapa,
-editar el precio propuesto, anotar dinero cobrado, agregar notas y programar el
-próximo contacto. El seguimiento es manual: no envía mensajes ni publica webs.
-
-El panel también organiza esas fechas automáticamente en **atrasados**, **para
-hoy** y **próximos 7 días**. Cada aviso abre el prospecto correspondiente para
-que decidas cómo seguir. La agenda se recalcula al cargar o actualizar el panel;
-no corre con la aplicación cerrada ni manda notificaciones.
+Los estados disponibles son: `nuevo` → `contactado` → `interesado` →
+`cliente` → `rechazado`. Los estados históricos `analizado` y
+`propuesta_generada` se retiraron de la interfaz y los 3 prospectos que los
+tenían pasaron a `nuevo`. La agenda solo organiza el trabajo: no contacta al
+negocio ni cambia estados por sí sola.
 
 ## Exportar a Excel
 
 En la pestaña **Negocios**, el botón **Exportar Excel** descarga un archivo
-`.xlsx` con todos los negocios de la base:
+`.xlsx` con todos los negocios:
 
 - **Negocios**: solo negocios reales (OpenStreetMap o carga manual).
-- **Datos de prueba**: ejemplos y simulaciones, separados para no confundirlos.
+- **Datos de prueba**: hoja separada para ejemplos/simulaciones; en la base
+  actual quedó vacía tras la limpieza.
 - **Resumen**: conteos, fecha de generación y aclaración de las fuentes.
 
-Incluye teléfono, **correo electrónico**, dirección, web, ubicación, horarios,
-fuente, análisis, potencial y estado del prospecto. El correo se toma de las
-etiquetas públicas `email` / `contact:email` de OpenStreetMap cuando existen.
-El archivo se arma con la librería estándar de Python (sin dependencias nuevas)
-y también se puede generar desde la consola:
+Incluye teléfono, correo, dirección, web, ubicación, horarios, fuente, análisis
+histórico, potencial y estado del prospecto. También se puede generar desde la
+consola:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\exportar-negocios.py
 ```
 
-Eso guarda `datos\negocios.xlsx`. Además, **cada búsqueda o escaneo**:
-
-- completa automáticamente los datos vacíos de negocios que ya existían
-  (correo, teléfono, web, dirección, horarios y ubicación), sin pisar los datos
-  que ya estaban cargados;
-- regenera solo `datos\negocios.xlsx` con todo lo acumulado.
-
-Si el Excel está abierto en Excel y Windows lo bloquea, la búsqueda igual se
-guarda y la interfaz te avisa que no se pudo actualizar el archivo.
-
-Para completar correos de negocios de OpenStreetMap ya guardados:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\actualizar-correos-osm.py
-```
-
-**Google Maps no se raspa:** sus condiciones lo prohíben y `docs/producto.md`
-exige APIs oficiales. Google Places sigue como conector opcional: requiere que
-el dueño consiga una clave y la ponga en `GOOGLE_PLACES_API_KEY` dentro de
-`backend\.env`; además, Google Places no entrega correos electrónicos.
+Cada búsqueda o escaneo completa datos vacíos de negocios existentes sin pisar
+datos cargados y regenera `datos\negocios.xlsx`.
 
 ## Pruebas automáticas
 
@@ -262,26 +238,35 @@ Con el backend arrancado:
 
 ```powershell
 cd C:\Users\Usuario\agencia-web
-.\pruebas\prueba-etapa3.ps1
-.\pruebas\prueba-etapa4.ps1
-.\pruebas\prueba-etapa5.ps1
-.\pruebas\prueba-etapa6.ps1
-.\pruebas\prueba-etapa7.ps1
+.\pruebas\prueba-clientes-comunicaciones.ps1
+.\pruebas\prueba-ocultar-prueba.ps1
+.\pruebas\prueba-datos-gratis.ps1
+.\pruebas\prueba-google-maps.ps1
 .\pruebas\prueba-exportacion.ps1
 ```
 
-La prueba de automatización no necesita el backend arrancado y usa una base
-temporal aislada:
+`prueba-clientes-comunicaciones.ps1` verifica fichas, número de WhatsApp,
+historial, cambios de estado y resumen del panel. `prueba-ocultar-prueba.ps1`
+verifica que la base tenga solo los 83 negocios reales, con coordenadas y sin
+páginas/propuestas generadas. `prueba-datos-gratis.ps1` verifica el modo
+TomTom/Geoapify y `prueba-google-maps.ps1` cubre los campos heredados de Google
+sin gastar llamadas reales si hay claves configuradas.
+
+> Las pruebas históricas de las etapas 3–7 (`prueba-etapa3.ps1` a
+> `prueba-etapa7.ps1`) pueden crear datos de ejemplo o simulación en la base.
+> No las ejecutes sobre la base real si querés mantenerla solo con datos reales;
+> usalas con una base temporal.
+
+Las pruebas locales no usan internet ni claves:
 
 ```powershell
 .\.venv\Scripts\python.exe pruebas\prueba-automatizacion.py
+.\.venv\Scripts\python.exe pruebas\prueba-google-places-local.py
+.\.venv\Scripts\python.exe pruebas\prueba-datos-gratis-local.py
 ```
 
-La prueba de la etapa 4 consulta OpenStreetMap de verdad. La de la etapa 5 llama
-a Gemini de verdad. Si esos servicios externos están saturados, la comprobación
-se marca como **omitida** (no como fallo) y podés reintentarla en un minuto o
-usar el modo simulación en la etapa 4. La etapa 6 es local y determinística: no
-depende de internet.
+Las dos últimas validan el mapeo histórico de Google Places y el de
+TomTom/Geoapify.
 
 ## Interfaz
 
@@ -289,35 +274,16 @@ depende de internet.
   vacío, error y resultado.
 - Animaciones de **React Bits** copiadas al proyecto en
   `frontend/src/components/reactbits/` (`SpotlightCard`, `StarBorder`,
-  `ClickSpark`). Son variantes sin dependencias: no se instaló ninguna librería
-  de animación y el build sigue siendo ligero.
+  `ClickSpark`), sin librerías nuevas.
 - Los datos de usuario nunca se insertan con `innerHTML`.
+- Compilar el frontend: `cd frontend` → `npm run build`.
 
-## Publicación en GitHub Pages
+## Publicación (histórico)
 
-La vitrina con los cuatro modelos de demo está publicada en
-<https://matt31101.github.io/agencia-web-ia/> y el recorrido del panel en
-<https://matt31101.github.io/agencia-web-ia/recorrido.html>. GitHub Pages solo
-sirve archivos estáticos: no ejecuta FastAPI ni SQLite, así que **el panel
-privado no está publicado**; el recorrido muestra capturas reales del panel.
-La vitrina se arma desde `vitrina/` (incluye `img/`) y los
-`frontend/public/preview-*.html`; para actualizarla:
-
-```powershell
-.\scripts\publicar-pages.ps1
-```
-
-El panel completo también está online como demostración: interfaz en
-`https://matt31101.github.io/agencia-web-ia/panel/` y API en Render con datos
-de ejemplo. Para actualizarlo:
-
-```powershell
-$env:VITE_API_URL = 'https://agencia-web-ia.onrender.com'
-.\scripts\publicar-pages.ps1
-```
-
-Los pasos, variables y límites del plan gratuito están en
-[`docs/despliegue.md`](docs/despliegue.md).
+La vitrina estática y el recorrido del panel siguen en
+<https://matt31101.github.io/agencia-web-ia/>. Los pasos de despliegue están en
+[`docs/despliegue.md`](docs/despliegue.md); la app local no necesita publicarse
+para funcionar.
 
 ## Etapas
 
@@ -325,16 +291,11 @@ Los pasos, variables y límites del plan gratuito están en
 - [x] 2. Estructura del proyecto y conexión frontend ↔ backend
 - [x] 3. Backend y base de datos (tablas `negocios` y `prospectos`)
 - [x] 4. Buscador de negocios (OpenStreetMap + modo simulación)
-- [x] 5. Inteligencia artificial (auditoría web + informes con Gemini)
-- [x] 6. Generador de páginas web
-- [x] 7. Generador de propuestas
+- [x] 5. Inteligencia artificial (auditoría web + informes con Gemini) — retirada de la interfaz
+- [x] 6. Generador de páginas web — retirado de la interfaz
+- [x] 7. Generador de propuestas — retirado de la interfaz
 - [x] 8. Dashboard y seguimiento manual de prospectos
 - [x] 9. Recordatorios automáticos de seguimiento (sin contacto saliente)
-- [x] 10. Validación aislada de demo y propuesta con un negocio real (sin IA)
-- [ ] 11. Preparación comercial
-
-La validación de la etapa 10 usó un registro público de OpenStreetMap y una
-SQLite temporal. La página y la propuesta se generaron localmente; no se llamó a
-Gemini, no se consultó el sitio del negocio y no se cambió `datos/agencia.db`.
-La preparación comercial tiene una guía interna, pero queda pendiente que el
-dueño defina los servicios, precios, plazos y condiciones reales.
+- [x] 10. Validación aislada con un negocio real (sin IA)
+- [ ] 11. Preparación comercial (guía interna en `docs/preparacion-comercial.md`)
+- [x] 12. App de datos y clientes: fichas reales con OpenStreetMap, WhatsApp e historial de contactos

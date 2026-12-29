@@ -45,33 +45,35 @@ export const api = {
   categorias: () => pedir('/api/busqueda/categorias'),
   buscar: (datos) =>
     pedir('/api/busqueda', { method: 'POST', body: JSON.stringify(datos) }),
-  negocios: (limite = 100) => pedir(`/api/negocios?limite=${limite}`),
-  estadoIa: () => pedir('/api/analisis/estado'),
-  analisisDe: (negocioId) => pedir(`/api/negocios/${negocioId}/analisis`),
-  analizar: (negocioId) =>
-    pedir(`/api/negocios/${negocioId}/analisis`, { method: 'POST' }),
-  estadoPaginas: () => pedir('/api/paginas/estado'),
-  paginasDe: (negocioId) => pedir(`/api/negocios/${negocioId}/paginas`),
-  generarPagina: (negocioId) =>
-    pedir(`/api/negocios/${negocioId}/pagina`, { method: 'POST' }),
-  urlVistaPagina: (paginaId) => `${API_URL}/api/paginas/${paginaId}/vista`,
-  urlDescargaPagina: (paginaId) =>
-    `${API_URL}/api/paginas/${paginaId}/descargar`,
-  estadoPropuestas: () => pedir('/api/propuestas/estado'),
+  negocios: (limite = 500, incluirPrueba = false) =>
+    pedir(
+      `/api/negocios?limite=${limite}&incluir_prueba=${
+        incluirPrueba ? 'true' : 'false'
+      }`,
+    ),
+  actualizarNegocio: (negocioId, datos) =>
+    pedir(`/api/negocios/${negocioId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    }),
+  actualizarDatosGratis: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/datos-gratis`, { method: 'POST' }),
   resumenDashboard: () => pedir('/api/dashboard/resumen'),
   estadosProspectos: () => pedir('/api/prospectos/estados'),
-  prospectos: () => pedir('/api/prospectos'),
+  prospectos: (incluirPrueba = false) =>
+    pedir(`/api/prospectos?incluir_prueba=${incluirPrueba ? 'true' : 'false'}`),
   actualizarProspecto: (prospectoId, datos) =>
     pedir(`/api/prospectos/${prospectoId}`, {
       method: 'PATCH',
       body: JSON.stringify(datos),
     }),
-  propuestaDe: (negocioId) => pedir(`/api/negocios/${negocioId}/propuesta`),
-  generarPropuesta: (negocioId) =>
-    pedir(`/api/negocios/${negocioId}/propuesta`, { method: 'POST' }),
-  actualizarPropuesta: (propuestaId, datos) =>
-    pedir(`/api/propuestas/${propuestaId}`, {
-      method: 'PATCH',
+  comunicacionesDe: (prospectoId) =>
+    pedir(`/api/prospectos/${prospectoId}/comunicaciones`),
+  crearComunicacion: (prospectoId, datos) =>
+    pedir(`/api/prospectos/${prospectoId}/comunicaciones`, {
+      method: 'POST',
       body: JSON.stringify(datos),
     }),
+  eliminarComunicacion: (comunicacionId) =>
+    pedir(`/api/comunicaciones/${comunicacionId}`, { method: 'DELETE' }),
 }

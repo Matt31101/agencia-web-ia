@@ -7,11 +7,26 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.constantes import FUENTES_PRUEBA
 from app.database import get_db
 from app.models.negocio import Negocio
-from app.schemas.negocio import NegocioActualizar, NegocioCrear, NegocioSalida
+from app.schemas.negocio import (
+    NegocioActualizar,
+    NegocioCrear,
+    NegocioSalida,
+    RespuestaDatosGratis,
+)
 from app.services.datos_ejemplo import cargar_datos_ejemplo
+from app.services.datos_gratis import (
+    ErrorDatosGratis,
+    actualizar_datos_gratis,
+)
 from app.services.exportacion_excel import generar_excel_negocios
+from app.services.google_places import (
+    ErrorGooglePlaces,
+    actualizar_desde_google,
+    obtener_foto_google,
+)
 from app.services.negocios import (
     aplicar_cambios,
     buscar_duplicado,
@@ -74,12 +89,17 @@ def listar_negocios(
     potencial: str | None = Query(None),
     estado_analisis: str | None = Query(None),
     sin_web: bool | None = Query(None, description="Solo negocios sin página web"),
+    incluir_prueba: bool = Query(
+        True, description="Incluir negocios de ejemplo y simulación"
+    ),
     limite: int = Query(100, ge=1, le=500),
     desplazamiento: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ) -> list[Negocio]:
     consulta = select(Negocio)
 
+    if not incluir_prueba:
+        consulta = consulta.where(~Negocio.fuente.in_(FUENTES_PRUEBA))
     if q:
         # Cada palabra debe aparecer, sin importar tildes ni mayúsculas.
         for palabra in normalizar_texto(q).split():
@@ -169,3 +189,60 @@ def eliminar(negocio_id: int, db: Session = Depends(get_db)) -> Response:
     db.delete(negocio)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{negocio_id}/datos-gratis",
+    response_model=RespuestaDatosGratis,
+    summary="Trae datos gratis de TomTom y/o Geoapify para la ficha",
+)
+def actualizar_datos_gratis_ficha(
+    negocio_id: int, db: Session = Depends(get_db)
+) -> RespuestaDatosGratis:
+    """Sincroniza la ficha con TomTom y/o Geoapify según las claves."""
+    negocio = obtener_o_404(db, negocio_id)
+    try:
+        proveedores, avisos = actualizar_datos_gratis(negocio)
+    except ErrorDatosGratis as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+
+    db.commit()
+    db.refresh(negocio)
+    return RespuestaDatosGratis(
+        negocio=NegocioSalida.model_validate(negocio),
+        proveedores=proveedores,
+        avisos=avisos,
+    )
+
+
+@router.post(
+    "/{negocio_id}/google-maps",
+    response_model=NegocioSalida,
+    summary="Trae datos oficiales de Google Places para la ficha",
+)
+def actualizar_google_maps(
+    negocio_id: int, db: Session = Depends(get_db)
+) -> Negocio:
+    """Sincroniza la ficha con Google Places API (New). Requiere clave."""
+    negocio = obtener_o_404(db, negocio_id)
+    try:
+        actualizar_desde_google(negocio)
+    except ErrorGooglePlaces as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+
+    db.commit()
+    db.refresh(negocio)
+    return negocio
+
+
+@router.get(
+    "/{negocio_id}/google-foto",
+    summary="Devuelve la foto principal de Google Places sin exponer la clave",
+)
+def foto_google(negocio_id: int, db: Session = Depends(get_db)) -> Response:
+    negocio = obtener_o_404(db, negocio_id)
+    try:
+        contenido, tipo = obtener_foto_google(negocio)
+    except ErrorGooglePlaces as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+    return Response(content=contenido, media_type=tipo)

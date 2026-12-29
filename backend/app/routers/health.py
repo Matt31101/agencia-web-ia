@@ -20,6 +20,11 @@ def ping() -> dict:
         "mensaje": "El backend responde correctamente",
         "aplicacion": settings.app_name,
         "version": settings.app_version,
+        "google_places_configurado": bool(
+            settings.google_places_api_key.strip()
+        ),
+        "tomtom_configurado": bool(settings.tomtom_api_key.strip()),
+        "geoapify_configurado": bool(settings.geoapify_api_key.strip()),
     }
 
 

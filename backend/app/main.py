@@ -16,6 +16,7 @@ from app.migraciones import aplicar_migraciones
 from app.routers import (
     analisis,
     busqueda,
+    comunicaciones,
     dashboard,
     health,
     negocios,
@@ -61,6 +62,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(negocios.router)
 app.include_router(prospectos.router)
+app.include_router(comunicaciones.router)
 app.include_router(busqueda.router)
 app.include_router(dashboard.router)
 app.include_router(analisis.router)

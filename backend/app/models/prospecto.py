@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 if TYPE_CHECKING:
+    from app.models.comunicacion import Comunicacion
     from app.models.negocio import Negocio
 
 
@@ -43,6 +44,12 @@ class Prospecto(Base):
     )
 
     negocio: Mapped["Negocio"] = relationship(back_populates="prospecto")
+
+    # Historial de contactos registrados (se borra junto con el prospecto).
+    comunicaciones: Mapped[list["Comunicacion"]] = relationship(
+        back_populates="prospecto",
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self) -> str:
         return f"<Prospecto id={self.id} negocio_id={self.negocio_id} estado={self.estado!r}>"
