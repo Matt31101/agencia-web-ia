@@ -101,6 +101,12 @@ _Actualizado: 2026-12-29 (3). Reemplazar lo obsoleto; nunca datos sensibles._
   Se conserva el proveedor previo si falla uno al actualizar, se agregó
   meta descripción y se regeneró el Excel final (83 reales). Backend con
   CORS extra para pruebas en 5174.
+- **Paquete para compartir (29-12-2026):** `iniciar.bat` + `iniciar.ps1`
+  instalan dependencias la primera vez y abren backend/frontend; guía en
+  `docs/como-correrlo.md` y `LEEME-PRIMERO.txt`. ZIP listo para enviar en
+  `datos/agencia-web-para-compartir.zip` (ignorado por Git), con código,
+  `datos/agencia.db` (83 reales) y Excel, sin `.env`, backups, `.venv` ni
+  `node_modules`; verificado extrayéndolo y compilando el backend.
 - **Verificación:** `prueba-ocultar-prueba.ps1` 15/15;
   panel 83 con web 36 y con teléfono 68; 83 tarjetas de Clientes con todos los
   campos visibles y 70 con algún dato extra; `prueba-clientes-comunicaciones.ps1`

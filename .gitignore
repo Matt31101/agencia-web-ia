@@ -14,6 +14,7 @@ datos/*.db-journal
 datos/*.db-wal
 datos/*.db-shm
 datos/*.xlsx
+datos/*.zip
 
 # --- Node / Frontend ---
 node_modules/

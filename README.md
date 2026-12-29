@@ -52,6 +52,12 @@ agencia-web/
 └── verificar-entorno.ps1
 ```
 
+## Arranque rápido en Windows
+
+Hacé doble clic en **`iniciar.bat`**. La primera vez instala lo necesario y
+luego abre la app en http://localhost:5173. Guía para otra persona:
+[`docs/como-correrlo.md`](docs/como-correrlo.md).
+
 ## Arrancar el proyecto (2 terminales)
 
 ### Terminal 1 — backend

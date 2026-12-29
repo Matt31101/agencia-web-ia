@@ -1,0 +1,21 @@
+AGENCIA WEB IA
+==============
+
+Para arrancar la aplicacion en Windows:
+
+1. Instala Python 3.13 o superior (marca "Add Python to PATH"):
+   https://www.python.org/downloads/
+2. Instala Node.js 24 o superior:
+   https://nodejs.org/
+3. Hace doble clic en "iniciar.bat".
+4. La primera vez tarda un poco (instala dependencias).
+5. Se abre el navegador en http://localhost:5173
+
+La base ya trae 83 negocios reales de OpenStreetMap con sus datos.
+Para cerrar la app, cerra las dos ventanas nuevas (backend y frontend).
+
+Opcional: para activar "Actualizar datos gratis" crea tus claves gratuitas
+en https://developer.tomtom.com/ y https://myprojects.geoapify.com/ y
+pegalas en backend\.env (ver docs\como-correrlo.md).
+
+Guia completa: docs\como-correrlo.md
