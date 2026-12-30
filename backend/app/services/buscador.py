@@ -11,6 +11,8 @@ Si no hay internet, existe el modo simulación.
 
 from __future__ import annotations
 
+import re
+
 import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -194,6 +196,92 @@ def _categoria_inferida(tags: dict) -> str:
     return tags.get("shop") or tags.get("amenity") or tags.get("office") or "Comercio"
 
 
+_PAGOS_OSM = {
+    "credit_cards": "Tarjetas de crédito",
+    "debit_cards": "Tarjetas de débito",
+    "cash": "Efectivo",
+    "contactless": "Pago sin contacto",
+    "apple_pay": "Apple Pay",
+    "google_pay": "Google Pay",
+    "cheque": "Cheque",
+    "cheques": "Cheque",
+    "pix": "Pix",
+    "transferencia": "Transferencia",
+}
+
+_SERVICIOS_OSM = {
+    "takeaway": "Para llevar",
+    "delivery": "Delivery",
+    "outdoor_seating": "Mesas al aire libre",
+    "indoor_seating": "Salón interior",
+    "reservation": "Acepta reservas",
+    "drive_through": "Auto servicio",
+    "dogs": "Acepta mascotas",
+    "air_conditioning": "Aire acondicionado",
+    "smoking": "Zona de fumadores",
+    "internet_access": "WiFi",
+}
+
+
+def _normalizar_red_social(valor: str, red: str) -> str:
+    valor = str(valor or "").strip()
+    if not valor:
+        return ""
+    if valor.startswith("@"):
+        return f"https://{red}.com/{valor[1:]}"
+    if re.match(r"^https?://", valor, re.I):
+        return valor
+    if "/" in valor or "." in valor:
+        return "https://" + valor
+    return f"https://{red}.com/{valor}"
+
+
+def _medios_pago_osm(tags: dict) -> str:
+    encontrados = []
+    for clave, valor in tags.items():
+        if not clave.startswith("payment:"):
+            continue
+        if str(valor).lower() not in ("yes", "only"):
+            continue
+        nombre = clave.split(":", 1)[1]
+        etiqueta = _PAGOS_OSM.get(nombre, nombre.replace("_", " ").capitalize())
+        if etiqueta not in encontrados:
+            encontrados.append(etiqueta)
+    return ", ".join(encontrados)
+
+
+def _servicios_osm(tags: dict) -> str:
+    encontrados = []
+    for clave, etiqueta in _SERVICIOS_OSM.items():
+        valor = str(tags.get(clave, "")).lower()
+        if not valor:
+            continue
+        if clave == "internet_access":
+            if valor in ("wlan", "yes", "wifi"):
+                encontrados.append(etiqueta)
+        elif clave == "smoking":
+            if valor == "yes":
+                encontrados.append(etiqueta)
+        elif valor not in ("no", "false", "0"):
+            encontrados.append(etiqueta)
+    return ", ".join(encontrados)
+
+
+def _accesibilidad_osm(tags: dict) -> str:
+    valor = str(tags.get("wheelchair", "")).lower()
+    if valor == "yes":
+        texto = "Accesible en silla de ruedas"
+    elif valor == "limited":
+        texto = "Accesibilidad limitada"
+    elif valor == "no":
+        texto = "No accesible en silla de ruedas"
+    else:
+        texto = ""
+    if str(tags.get("toilets:wheelchair", "")).lower() == "yes":
+        texto = f"{texto}; Baño accesible".strip("; ")
+    return texto
+
+
 def convertir_elemento(
     elemento: dict,
     categoria_buscada: str,
@@ -217,6 +305,22 @@ def convertir_elemento(
     web = tags.get("website") or tags.get("contact:website") or ""
     telefono = tags.get("phone") or tags.get("contact:phone") or ""
     correo = tags.get("email") or tags.get("contact:email") or ""
+    instagram = _normalizar_red_social(
+        tags.get("contact:instagram") or tags.get("instagram") or "", "instagram"
+    )
+    facebook = _normalizar_red_social(
+        tags.get("contact:facebook") or tags.get("facebook") or "", "facebook"
+    )
+    redes_extra = "\n".join(
+        url
+        for url in (
+            _normalizar_red_social(tags.get("contact:twitter") or tags.get("twitter") or "", "twitter"),
+            _normalizar_red_social(tags.get("contact:tiktok") or tags.get("tiktok") or "", "tiktok"),
+            _normalizar_red_social(tags.get("contact:youtube") or tags.get("youtube") or "", "youtube"),
+            _normalizar_red_social(tags.get("contact:linkedin") or tags.get("linkedin") or "", "linkedin"),
+        )
+        if url
+    )
 
     categoria = (
         categoria_buscada
@@ -248,6 +352,14 @@ def convertir_elemento(
         "estado_analisis": "pendiente",
         "potencial": potencial,
         "notas": nota,
+        "instagram": instagram,
+        "facebook": facebook,
+        "redes_extra": redes_extra,
+        "whatsapp_web": tags.get("contact:whatsapp") or tags.get("whatsapp") or "",
+        "tipo_cocina": tags.get("cuisine", ""),
+        "medios_pago": _medios_pago_osm(tags),
+        "accesibilidad": _accesibilidad_osm(tags),
+        "servicios": _servicios_osm(tags),
     }
 
 

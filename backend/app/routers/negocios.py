@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,11 +16,13 @@ from app.schemas.negocio import (
     NegocioSalida,
     RespuestaDatosGratis,
 )
+from app.services.auditoria_local import auditar_web_negocio
 from app.services.datos_ejemplo import cargar_datos_ejemplo
 from app.services.datos_gratis import (
     ErrorDatosGratis,
     actualizar_datos_gratis,
 )
+from app.services.zona import ErrorZona, analizar_zona_negocio
 from app.services.exportacion_excel import generar_excel_negocios
 from app.services.google_places import (
     ErrorGooglePlaces,
@@ -32,6 +34,7 @@ from app.services.negocios import (
     buscar_duplicado,
     crear_negocio,
     preparar_valores,
+    recalcular_texto_busqueda,
 )
 from app.services.normalizacion import normalizar_texto
 
@@ -89,6 +92,17 @@ def listar_negocios(
     potencial: str | None = Query(None),
     estado_analisis: str | None = Query(None),
     sin_web: bool | None = Query(None, description="Solo negocios sin página web"),
+    sin_telefono: bool | None = Query(None, description="Solo negocios sin teléfono"),
+    sin_correo: bool | None = Query(None, description="Solo negocios sin correo"),
+    sin_redes: bool | None = Query(
+        None, description="Solo negocios sin redes sociales"
+    ),
+    web_estado: str | None = Query(
+        None, description="Estado de la auditoría web: ok, error o sin_web"
+    ),
+    sin_zona: bool | None = Query(
+        None, description="Solo negocios sin análisis de competencia"
+    ),
     incluir_prueba: bool = Query(
         True, description="Incluir negocios de ejemplo y simulación"
     ),
@@ -113,7 +127,39 @@ def listar_negocios(
     if estado_analisis:
         consulta = consulta.where(Negocio.estado_analisis == estado_analisis)
     if sin_web:
-        consulta = consulta.where(or_(Negocio.sitio_web == "", Negocio.sitio_web.is_(None)))
+        consulta = consulta.where(
+            or_(Negocio.sitio_web == "", Negocio.sitio_web.is_(None))
+        )
+    if sin_telefono:
+        consulta = consulta.where(
+            and_(
+                or_(Negocio.telefono == "", Negocio.telefono.is_(None)),
+                or_(
+                    Negocio.telefono_google == "",
+                    Negocio.telefono_google.is_(None),
+                ),
+                or_(Negocio.whatsapp_web == "", Negocio.whatsapp_web.is_(None)),
+            )
+        )
+    if sin_correo:
+        consulta = consulta.where(
+            and_(
+                or_(Negocio.correo == "", Negocio.correo.is_(None)),
+                or_(Negocio.correo_google == "", Negocio.correo_google.is_(None)),
+            )
+        )
+    if sin_redes:
+        consulta = consulta.where(
+            and_(
+                or_(Negocio.instagram == "", Negocio.instagram.is_(None)),
+                or_(Negocio.facebook == "", Negocio.facebook.is_(None)),
+                or_(Negocio.redes_extra == "", Negocio.redes_extra.is_(None)),
+            )
+        )
+    if web_estado:
+        consulta = consulta.where(Negocio.web_estado == web_estado)
+    if sin_zona:
+        consulta = consulta.where(Negocio.competencia_actualizada_en.is_(None))
 
     consulta = (
         consulta.order_by(Negocio.creado_en.desc(), Negocio.id.desc())
@@ -189,6 +235,36 @@ def eliminar(negocio_id: int, db: Session = Depends(get_db)) -> Response:
     db.delete(negocio)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{negocio_id}/auditar-web",
+    response_model=NegocioSalida,
+    summary="Audita la web pública y extrae redes, WhatsApp y contacto",
+)
+def auditar_web(negocio_id: int, db: Session = Depends(get_db)) -> Negocio:
+    negocio = obtener_o_404(db, negocio_id)
+    auditar_web_negocio(negocio)
+    recalcular_texto_busqueda(negocio)
+    db.commit()
+    db.refresh(negocio)
+    return negocio
+
+
+@router.post(
+    "/{negocio_id}/analizar-zona",
+    response_model=NegocioSalida,
+    summary="Cuenta competidores cercanos con OpenStreetMap",
+)
+def analizar_zona(negocio_id: int, db: Session = Depends(get_db)) -> Negocio:
+    negocio = obtener_o_404(db, negocio_id)
+    try:
+        analizar_zona_negocio(negocio)
+    except ErrorZona as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+    db.commit()
+    db.refresh(negocio)
+    return negocio
 
 
 @router.post(

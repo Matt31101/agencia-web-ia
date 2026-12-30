@@ -58,6 +58,10 @@ export const api = {
     }),
   actualizarDatosGratis: (negocioId) =>
     pedir(`/api/negocios/${negocioId}/datos-gratis`, { method: 'POST' }),
+  auditarWeb: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/auditar-web`, { method: 'POST' }),
+  analizarZona: (negocioId) =>
+    pedir(`/api/negocios/${negocioId}/analizar-zona`, { method: 'POST' }),
   resumenDashboard: () => pedir('/api/dashboard/resumen'),
   estadosProspectos: () => pedir('/api/prospectos/estados'),
   prospectos: (incluirPrueba = false) =>

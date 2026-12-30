@@ -57,6 +57,26 @@ COLUMNAS: list[_Columna] = [
     _Columna("Precio propuesto (USD)", "precio_propuesto", 16, numerica=True),
     _Columna("Ingreso cobrado (USD)", "ingreso_registrado_usd", 16, numerica=True),
     _Columna("Próximo contacto", "proximo_contacto", 16),
+    _Columna("Instagram", "instagram", 34),
+    _Columna("Facebook", "facebook", 34),
+    _Columna("Otras redes", "redes_extra", 34),
+    _Columna("WhatsApp web", "whatsapp_web", 16),
+    _Columna("Tipo de cocina", "tipo_cocina", 18),
+    _Columna("Medios de pago", "medios_pago", 28),
+    _Columna("Accesibilidad", "accesibilidad", 24),
+    _Columna("Servicios", "servicios", 28),
+    _Columna("Etiquetas", "etiquetas", 24),
+    _Columna("Estado web", "web_estado", 12),
+    _Columna("Puntaje web", "web_puntaje", 12, numerica=True),
+    _Columna("Web HTTPS", "web_https", 10),
+    _Columna("Web responsive", "web_responsive", 12),
+    _Columna("Web título", "web_titulo", 30),
+    _Columna("Competidores 300 m", "comp_300", 14, numerica=True),
+    _Columna("Competidores 500 m", "comp_500", 14, numerica=True),
+    _Columna("Competidores 1 km", "comp_1000", 14, numerica=True),
+    _Columna("Distancia al centro (m)", "distancia_centro", 16, numerica=True),
+    _Columna("Web revisada", "web_revisada_en", 18),
+    _Columna("Zona actualizada", "competencia_actualizada_en", 18),
 ]
 
 
@@ -97,12 +117,22 @@ def _formatear_fecha(valor: datetime | None) -> str:
     return valor.strftime("%Y-%m-%d %H:%M")
 
 
+def _si_no(valor: object) -> str:
+    if valor is True:
+        return "Sí"
+    if valor is False:
+        return "No"
+    return ""
+
+
 def _registro(negocio: Negocio) -> dict:
     prospecto = negocio.prospecto
     latitud = negocio.latitud if negocio.latitud is not None else negocio.latitud_google
     longitud = (
         negocio.longitud if negocio.longitud is not None else negocio.longitud_google
     )
+    auditoria = negocio.web_auditoria
+    competencia = negocio.competencia
     return {
         "id": negocio.id,
         "nombre": negocio.nombre,
@@ -131,6 +161,28 @@ def _registro(negocio: Negocio) -> dict:
             prospecto.proximo_contacto.isoformat()
             if prospecto and prospecto.proximo_contacto
             else ""
+        ),
+        "instagram": negocio.instagram,
+        "facebook": negocio.facebook,
+        "redes_extra": negocio.redes_extra,
+        "whatsapp_web": getattr(negocio, "whatsapp_web", ""),
+        "tipo_cocina": negocio.tipo_cocina,
+        "medios_pago": negocio.medios_pago,
+        "accesibilidad": negocio.accesibilidad,
+        "servicios": negocio.servicios,
+        "etiquetas": negocio.etiquetas,
+        "web_estado": negocio.web_estado,
+        "web_puntaje": auditoria.get("puntaje"),
+        "web_https": _si_no(auditoria.get("https")),
+        "web_responsive": _si_no(auditoria.get("responsive")),
+        "web_titulo": auditoria.get("titulo", ""),
+        "comp_300": competencia.get("r300"),
+        "comp_500": competencia.get("r500"),
+        "comp_1000": competencia.get("r1000"),
+        "distancia_centro": competencia.get("distancia_centro_m"),
+        "web_revisada_en": _formatear_fecha(negocio.web_revisada_en),
+        "competencia_actualizada_en": _formatear_fecha(
+            negocio.competencia_actualizada_en
         ),
     }
 
@@ -279,6 +331,20 @@ def generar_excel_negocios(negocios: list[Negocio]) -> bytes:
         ("Reales con sitio web", _contar(reales, "sitio_web")),
         ("Reales sin sitio web", len(reales) - _contar(reales, "sitio_web")),
         ("Reales con dirección", _contar(reales, "direccion")),
+        ("Reales con Instagram", _contar(reales, "instagram")),
+        ("Reales con Facebook", _contar(reales, "facebook")),
+        (
+            "Reales con auditoría web",
+            sum(
+                1
+                for n in reales
+                if (n.web_estado or "") in ("ok", "error", "sin_web")
+            ),
+        ),
+        (
+            "Reales con zona analizada",
+            sum(1 for n in reales if n.competencia_actualizada_en is not None),
+        ),
         ("Fuente OpenStreetMap", _contar_fuente(reales, "openstreetmap")),
         ("Fuente manual", _contar_fuente(reales, "manual")),
         (

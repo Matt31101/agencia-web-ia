@@ -11,7 +11,8 @@ Para arrancar la aplicacion en Windows:
 4. La primera vez tarda un poco (instala dependencias).
 5. Se abre el navegador en http://localhost:5173
 
-La base ya trae 83 negocios reales de OpenStreetMap con sus datos.
+La base ya trae los negocios reales de OpenStreetMap cargados (hoy 91), con
+auditoria web, redes, datos extra y analisis de competencia gratis.
 Para cerrar la app, cerra las dos ventanas nuevas (backend y frontend).
 
 Opcional: para activar "Actualizar datos gratis" crea tus claves gratuitas

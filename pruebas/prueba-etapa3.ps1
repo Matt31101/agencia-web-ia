@@ -167,6 +167,15 @@ Comprobar 'Su prospecto se elimino en cascada (404)' ($prospectoBorrado.Codigo -
 $noExiste = Pedir 'GET' '/api/negocios/999999'
 Comprobar 'Un negocio inexistente da 404' ($noExiste.Codigo -eq 404) "Codigo: $($noExiste.Codigo)"
 
+# --- 10. Limpiar los ejemplos de prueba para no dejar datos ficticios ---
+$todosFinal = Pedir 'GET' '/api/negocios?limite=500'
+$ejemplos = @($todosFinal.Cuerpo | Where-Object { $_.fuente -in @('ejemplo', 'simulacion') })
+foreach ($ejemplo in $ejemplos) {
+    Pedir 'DELETE' ("/api/negocios/" + $ejemplo.id) | Out-Null
+}
+$quedanEjemplos = @((Pedir 'GET' '/api/negocios?limite=500').Cuerpo | Where-Object { $_.fuente -in @('ejemplo', 'simulacion') }).Count
+Comprobar 'Los ejemplos de prueba se limpian de la base' ($quedanEjemplos -eq 0) "quedan=$quedanEjemplos"
+
 # --- Resumen ---
 Write-Host ""
 if ($fallos -eq 0) {

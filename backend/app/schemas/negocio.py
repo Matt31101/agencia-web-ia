@@ -26,6 +26,15 @@ class NegocioBase(BaseModel):
     estado_analisis: EstadoAnalisis = "pendiente"
     potencial: NivelPotencial = "desconocido"
     notas: str = ""
+    instagram: str = Field(default="", max_length=300)
+    facebook: str = Field(default="", max_length=300)
+    redes_extra: str = ""
+    whatsapp_web: str = Field(default="", max_length=60)
+    tipo_cocina: str = Field(default="", max_length=160)
+    medios_pago: str = ""
+    accesibilidad: str = Field(default="", max_length=200)
+    servicios: str = ""
+    etiquetas: str = ""
 
 
 class NegocioCrear(NegocioBase):
@@ -51,6 +60,15 @@ class NegocioActualizar(BaseModel):
     estado_analisis: EstadoAnalisis | None = None
     potencial: NivelPotencial | None = None
     notas: str | None = None
+    instagram: str | None = Field(default=None, max_length=300)
+    facebook: str | None = Field(default=None, max_length=300)
+    redes_extra: str | None = None
+    whatsapp_web: str | None = Field(default=None, max_length=60)
+    tipo_cocina: str | None = Field(default=None, max_length=160)
+    medios_pago: str | None = None
+    accesibilidad: str | None = Field(default=None, max_length=200)
+    servicios: str | None = None
+    etiquetas: str | None = None
 
 
 class ResenaGoogle(BaseModel):
@@ -106,6 +124,13 @@ class NegocioSalida(NegocioBase):
 
     # Número internacional listo para wa.me (se calcula desde el teléfono).
     whatsapp: str = ""
+
+    # Auditoría de la web y competencia de la zona (calculadas aparte).
+    web_estado: str = ""
+    web_auditoria: dict = Field(default_factory=dict)
+    web_revisada_en: datetime | None = None
+    competencia: dict = Field(default_factory=dict)
+    competencia_actualizada_en: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

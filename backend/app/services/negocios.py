@@ -12,6 +12,41 @@ from app.services.normalizacion import (
     normalizar_telefono,
 )
 
+CAMPOS_EXTRA = (
+    "instagram",
+    "facebook",
+    "redes_extra",
+    "whatsapp_web",
+    "tipo_cocina",
+    "medios_pago",
+    "accesibilidad",
+    "servicios",
+    "etiquetas",
+)
+
+
+def _extras_texto(valores: dict) -> str:
+    return " ".join(
+        str(valores.get(campo) or "").strip() for campo in CAMPOS_EXTRA
+    )
+
+
+def recalcular_texto_busqueda(negocio: Negocio) -> None:
+    """Actualiza el texto usado por la búsqueda con los campos extra."""
+    negocio.texto_busqueda = construir_texto_busqueda(
+        negocio.nombre,
+        negocio.direccion,
+        negocio.ciudad,
+        negocio.barrio,
+        negocio.categoria,
+        negocio.telefono,
+        negocio.sitio_web,
+        negocio.correo,
+        extras=_extras_texto(
+            {campo: getattr(negocio, campo, "") for campo in CAMPOS_EXTRA}
+        ),
+    )
+
 
 def preparar_valores(datos: NegocioCrear) -> dict:
     """Convierte los datos recibidos en columnas listas para guardar."""
@@ -36,6 +71,7 @@ def preparar_valores(datos: NegocioCrear) -> dict:
         telefono=valores.get("telefono", ""),
         sitio_web=valores.get("sitio_web", ""),
         correo=valores.get("correo", ""),
+        extras=_extras_texto(valores),
     )
 
     if not valores.get("fuente_id"):
@@ -103,7 +139,23 @@ def completar_datos_faltantes(
             negocio.telefono_normalizado = telefono_norm or None
             cambios = True
 
-    for campo in ("direccion", "ciudad", "barrio", "correo", "sitio_web", "horarios"):
+    for campo in (
+        "direccion",
+        "ciudad",
+        "barrio",
+        "correo",
+        "sitio_web",
+        "horarios",
+        "instagram",
+        "facebook",
+        "redes_extra",
+        "whatsapp_web",
+        "tipo_cocina",
+        "medios_pago",
+        "accesibilidad",
+        "servicios",
+        "etiquetas",
+    ):
         valor_nuevo = (valores.get(campo) or "").strip()
         if not (getattr(negocio, campo) or "").strip() and valor_nuevo:
             setattr(negocio, campo, valor_nuevo)
@@ -129,6 +181,9 @@ def completar_datos_faltantes(
         negocio.telefono,
         negocio.sitio_web,
         negocio.correo,
+        extras=_extras_texto(
+            {campo: getattr(negocio, campo) for campo in CAMPOS_EXTRA}
+        ),
     )
 
     try:
@@ -159,6 +214,15 @@ def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
         "estado_analisis",
         "potencial",
         "notas",
+        "instagram",
+        "facebook",
+        "redes_extra",
+        "whatsapp_web",
+        "tipo_cocina",
+        "medios_pago",
+        "accesibilidad",
+        "servicios",
+        "etiquetas",
     }
     for campo in campos_simples:
         if campo in cambios:
@@ -178,13 +242,4 @@ def aplicar_cambios(negocio: Negocio, datos: NegocioActualizar) -> None:
     negocio.clave_unica = construir_clave_unica(
         negocio.nombre, negocio.direccion, negocio.ciudad, negocio.telefono
     )
-    negocio.texto_busqueda = construir_texto_busqueda(
-        negocio.nombre,
-        negocio.direccion,
-        negocio.ciudad,
-        negocio.barrio,
-        negocio.categoria,
-        negocio.telefono,
-        negocio.sitio_web,
-        negocio.correo,
-    )
+    recalcular_texto_busqueda(negocio)

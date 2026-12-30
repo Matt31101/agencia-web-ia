@@ -3,13 +3,15 @@
 Aplicación local **de datos y clientes** para una agencia web: busca negocios
 reales en OpenStreetMap, los guarda en SQLite y los organiza en fichas con
 ubicación directa, estado del proceso, botón rápido de WhatsApp e historial de
-contactos. El usuario revisa y envía cada mensaje manualmente.
+contactos. Además audita gratis la web pública de cada local, extrae redes
+sociales y datos extra, y mide la competencia cercana con OpenStreetMap. El
+usuario revisa y envía cada mensaje manualmente.
 
 > **Cambio de alcance (diciembre 2026):** el análisis con IA, las páginas web de
 > demostración, las propuestas comerciales y Google Maps se retiraron de la
-> interfaz. La base actual quedó solo con los 83 negocios reales de
-> OpenStreetMap; los registros generados se eliminaron (hay copia de seguridad
-> en `datos/agencia-backup-*.db`).
+> interfaz. La base actual quedó solo con negocios reales de OpenStreetMap (hoy
+> 91, todos con coordenadas); los registros generados se eliminaron (hay copia
+> de seguridad en `datos/agencia-backup-*.db`).
 
 ## Requisitos ya instalados
 
@@ -37,7 +39,8 @@ agencia-web/
 │   │   ├── models/       tablas (negocio, prospecto, comunicacion y legado)
 │   │   ├── schemas/      validación
 │   │   ├── routers/      endpoints
-│   │   └── services/     buscador, normalización, dashboard, Excel
+│   │   └── services/     buscador, normalización, dashboard, Excel,
+│   │                     auditoría web y competencia por zona
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/         React + Vite + Tailwind
@@ -111,13 +114,17 @@ archivo `.env` nunca se sube a Git.
 ## Base de datos
 
 SQLite en `datos\agencia.db`. Se crea sola al arrancar el backend y las
-migraciones nunca borran datos. La base actual tiene **83 negocios reales de
-OpenStreetMap**, 83 prospectos (todos en estado `nuevo`) y 0 comunicaciones; no
+migraciones nunca borran datos. La base actual tiene **91 negocios reales de
+OpenStreetMap**, 91 prospectos (todos en estado `nuevo`) y 0 comunicaciones; no
 quedan datos de ejemplo, simulación, páginas demo, análisis ni propuestas
 (copias de seguridad previas en `datos/agencia-backup-20261229-*.db`).
 
 - `negocios` → datos de cada negocio (nombre, categoría, dirección, teléfono,
-  correo, web, horarios, coordenadas, fuente, potencial, notas) y columnas
+  correo, web, horarios, coordenadas, fuente, potencial, notas), campos extra
+  (`instagram`, `facebook`, `redes_extra`, `whatsapp_web`, `tipo_cocina`,
+  `medios_pago`, `accesibilidad`, `servicios`, `etiquetas`), auditoría web
+  (`web_estado`, `web_auditoria_json`, `web_revisada_en`) y competencia
+  (`competencia_json`, `competencia_actualizada_en`), además de las columnas
   externas `*_google` con los datos de TomTom/Geoapify si se sincronizó la ficha
   (teléfono, correo, dirección, coordenadas, horarios, categorías, resumen,
   fecha y `proveedor_datos`).
@@ -141,14 +148,16 @@ la fuente.
 |---|---|---|
 | GET | `/api/ping` | Comprobar que el backend vive |
 | GET | `/api/salud` | Comprobar base de datos + conteos |
-| GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `categoria`, `ciudad`, `potencial`, `incluir_prueba=false`, límite) |
+| GET | `/api/negocios` | Listar con filtros (`q`, `sin_web`, `sin_telefono`, `sin_correo`, `sin_redes`, `web_estado`, `sin_zona`, `categoria`, `ciudad`, `potencial`, `incluir_prueba=false`, límite) |
 | GET | `/api/negocios/exportar.xlsx` | Descargar todos los negocios en Excel (3 hojas) |
 | POST | `/api/negocios` | Crear (rechaza duplicados con 409) |
 | POST | `/api/negocios/datos-ejemplo` | Histórico de pruebas: carga 5 negocios de ejemplo (la UI no lo usa) |
 | GET | `/api/negocios/{id}` | Detalle (incluye `whatsapp` internacional y campos `*_google`) |
-| PATCH | `/api/negocios/{id}` | Editar datos del negocio (teléfono, correo, dirección, ubicación, etc.) |
+| PATCH | `/api/negocios/{id}` | Editar datos del negocio (teléfono, correo, dirección, ubicación, redes y datos extra) |
 | DELETE | `/api/negocios/{id}` | Borrar (y su prospecto, historial y datos heredados) |
 | POST | `/api/negocios/{id}/datos-gratis` | Traer datos gratis de TomTom y/o Geoapify (claves gratuitas) |
+| POST | `/api/negocios/{id}/auditar-web` | Auditar la web pública (HTTPS, celulares, SEO, redes y contacto) y guardar el resultado |
+| POST | `/api/negocios/{id}/analizar-zona` | Contar competidores cercanos a 300 m, 500 m y 1 km con OpenStreetMap |
 | POST | `/api/negocios/{id}/google-maps` | Heredado: Google Places ya no se usa en la interfaz |
 | GET | `/api/negocios/{id}/google-foto` | Heredado: foto de Google Places (no se usa en la interfaz) |
 | GET | `/api/busqueda/categorias` | Rubros disponibles para buscar |
@@ -170,21 +179,37 @@ Todo se puede probar sin escribir código en **http://127.0.0.1:8000/docs**.
 
 ## Panel de clientes y ubicación
 
-La pestaña **Clientes** muestra las 83 fichas de negocios reales con búsqueda
-por texto y filtros por estado del proceso o «solo con teléfono». Cada tarjeta
-muestra todos los campos disponibles del local: dirección, teléfono, correo,
-sitio web, categoría, barrio/ciudad, coordenadas y horarios (o «Sin dato» si la
-fuente no lo tiene). Los 83 locales se completaron con TomTom + Geoapify y con
-correos/resúmenes extraídos de sus webs públicas oficiales: 83 con dirección,
-68 con teléfono, 36 con sitio web, 48 con horarios, 10 con correo y 16 con
-resumen (backups previos en `datos/agencia-backup-enriquecido-*.db`,
-`...-tomtom-*.db` y `...-webs-*.db`). La base no tiene registros de prueba y la
-interfaz no ofrece modo simulación. Cada ficha incluye:
+La pestaña **Clientes** muestra todas las fichas de negocios reales (hoy 91)
+con búsqueda por texto, filtro por estado del proceso, «solo con teléfono» y
+filtros por **datos faltantes o calidad**: sin teléfono/WhatsApp, sin sitio web,
+sin correo, sin redes sociales, web con error, web sin auditar, web mejorable
+(menos de 70) o sin análisis de zona. Cada tarjeta muestra todos los campos
+disponibles del local: dirección, teléfono, correo, sitio web, categoría,
+barrio/ciudad, coordenadas y horarios (o «Sin dato» si la fuente no lo tiene),
+además de los campos extra, el estado de la web y la competencia cercana cuando
+existen. La base no tiene registros de prueba y la interfaz no ofrece modo
+simulación. Cada ficha incluye:
 
 - **Información del negocio:** dirección, barrio/ciudad, teléfono, correo, sitio
   web, horarios, coordenadas, fuente, potencial y notas. El botón **Editar
   datos** permite completar o corregir todos esos campos a mano (incluido el
-  correo).
+  correo) y los datos extra: Instagram, Facebook, otras redes, WhatsApp web,
+  tipo de cocina, medios de pago, accesibilidad, servicios y etiquetas.
+- **Auditoría de la web (gratis):** el botón **Auditar web** descarga solo el
+  HTML inicial de la web pública (máximo 800 KB, sin ejecutar JavaScript) y
+  calcula un puntaje de 0 a 100 con HTTPS, adaptación a celulares, velocidad,
+  título/descripción para Google, antigüedad visible, formulario de contacto,
+  plataforma y enlaces útiles (reservas, delivery, menú, tienda). También
+  completa Instagram, Facebook, otras redes, WhatsApp web, correo y teléfono si
+  faltaban. No raspa Google Maps ni redes sociales.
+- **Competencia en la zona (gratis, OpenStreetMap):** el botón **Analizar zona**
+  cuenta locales de la misma categoría a 300 m, 500 m y 1 km, lista los cinco
+  más cercanos con su distancia y calcula la distancia al centro de la ciudad
+  (Montevideo o Buenos Aires) si corresponde.
+- **Actualización masiva:** en Clientes se puede auditar la web, analizar la
+  competencia o hacer ambas sobre las fichas visibles o todas, con barra de
+  progreso, conteo de resultados y botón **Detener**. Procesa de a una ficha y
+  espera ~1 segundo entre consultas a Overpass para respetar OpenStreetMap.
 - **Ubicación real:** mapa incrustado de **OpenStreetMap** y botón **Abrir
   ubicación en OpenStreetMap** que lleva directamente a las coordenadas del
   negocio. En las listas, **Ver ubicación ↗** abre la misma ubicación exacta.
@@ -228,7 +253,10 @@ En la pestaña **Negocios**, el botón **Exportar Excel** descarga un archivo
 - **Resumen**: conteos, fecha de generación y aclaración de las fuentes.
 
 Incluye teléfono, correo, dirección, web, ubicación, horarios, fuente, análisis
-histórico, potencial y estado del prospecto. También se puede generar desde la
+histórico, potencial y estado del prospecto, además de los campos extra
+(Instagram, Facebook, otras redes, WhatsApp web, cocina, pagos, accesibilidad,
+servicios y etiquetas), el estado y puntaje de la web, y los competidores a
+300 m, 500 m y 1 km con la distancia al centro. También se puede generar desde la
 consola:
 
 ```powershell
@@ -247,20 +275,24 @@ cd C:\Users\Usuario\agencia-web
 .\pruebas\prueba-clientes-comunicaciones.ps1
 .\pruebas\prueba-ocultar-prueba.ps1
 .\pruebas\prueba-datos-gratis.ps1
+.\pruebas\prueba-datos-extra.ps1
 .\pruebas\prueba-google-maps.ps1
 .\pruebas\prueba-exportacion.ps1
 ```
 
 `prueba-clientes-comunicaciones.ps1` verifica fichas, número de WhatsApp,
 historial, cambios de estado y resumen del panel. `prueba-ocultar-prueba.ps1`
-verifica que la base tenga solo los 83 negocios reales, con coordenadas y sin
-páginas/propuestas generadas. `prueba-datos-gratis.ps1` verifica el modo
-TomTom/Geoapify y `prueba-google-maps.ps1` cubre los campos heredados de Google
-sin gastar llamadas reales si hay claves configuradas.
+verifica que la base tenga solo negocios reales con coordenadas y sin
+páginas/propuestas generadas. `prueba-datos-extra.ps1` verifica los campos
+nuevos, filtros, auditoría web sin sitio, errores de zona y exportación.
+`prueba-datos-gratis.ps1` verifica el modo TomTom/Geoapify y
+`prueba-google-maps.ps1` cubre los campos heredados de Google sin gastar
+llamadas reales si hay claves configuradas.
 
 > Las pruebas históricas de las etapas 3–7 (`prueba-etapa3.ps1` a
 > `prueba-etapa7.ps1`) pueden crear datos de ejemplo o simulación en la base.
-> No las ejecutes sobre la base real si querés mantenerla solo con datos reales;
+> `prueba-etapa3.ps1` ya limpia sus ejemplos al terminar, pero las demás no:
+> no las ejecutes sobre la base real si querés mantenerla solo con datos reales;
 > usalas con una base temporal.
 
 Las pruebas locales no usan internet ni claves:
@@ -269,10 +301,13 @@ Las pruebas locales no usan internet ni claves:
 .\.venv\Scripts\python.exe pruebas\prueba-automatizacion.py
 .\.venv\Scripts\python.exe pruebas\prueba-google-places-local.py
 .\.venv\Scripts\python.exe pruebas\prueba-datos-gratis-local.py
+.\.venv\Scripts\python.exe pruebas\prueba-datos-extra-local.py
 ```
 
-Las dos últimas validan el mapeo histórico de Google Places y el de
-TomTom/Geoapify.
+Las dos del medio validan el mapeo histórico de Google Places y el de
+TomTom/Geoapify; `prueba-datos-extra-local.py` valida el mapeo de etiquetas OSM,
+la auditoría web contra un servidor local, la competencia con Overpass simulado
+y las columnas del Excel.
 
 ## Interfaz
 

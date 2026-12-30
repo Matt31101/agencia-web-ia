@@ -12,8 +12,8 @@ agencia web asistida por IA **orientada a datos y clientes**:
 1. Buscar negocios por ubicación y categoría.
 2. Recopilar información pública y autorizada.
 3. Guardarlos en una base de datos.
-4. Consultar fichas de clientes con toda la información del negocio (tipo
-   Google Maps) y un acceso directo a su ficha en Google Maps.
+4. Consultar fichas de clientes con toda la información del negocio y un acceso
+   directo a su ubicación real en OpenStreetMap.
 5. Gestionar cómo va el proceso comercial de cada ficha y sus seguimientos.
 6. Abrir WhatsApp con un mensaje listo para revisar y enviar manualmente.
 7. Registrar el historial de contactos (fecha, canal, resultado y nota).
@@ -41,7 +41,7 @@ es principiante en programación. La prioridad es **gratis o de bajo costo** y
   comercios). Es gratuita, legal y no requiere tarjeta.
 - Google Places queda como **conector opcional futuro**; no se implementa sin
   decisión y clave del usuario.
-- La aplicación trabaja **solo con datos reales**: la base actual tiene 83
+- La aplicación trabaja **solo con datos reales**: la base actual tiene 91
   negocios de OpenStreetMap (todos con coordenadas reales). Los negocios
   `ejemplo` y `simulacion` generados se eliminaron de la base, junto con las
   páginas demo, los análisis y las propuestas históricas. El backend conserva
@@ -109,6 +109,39 @@ recopilación. También se guardan correo y notas cuando existen.
 - Los datos mostrados son los propios de la base (OpenStreetMap, carga manual,
   simulación marcada o Google Places oficial); no se completan con datos
   inventados.
+- **Campos extra del local:** Instagram, Facebook, otras redes sociales, WhatsApp
+  web, tipo de cocina, medios de pago, accesibilidad, servicios y etiquetas
+  propias. Se completan al buscar en OpenStreetMap (etiquetas públicas del
+  comercio), al auditar la web pública o a mano desde «Editar datos», y se
+  guardan en columnas propias (`instagram`, `facebook`, `redes_extra`,
+  `whatsapp_web`, `tipo_cocina`, `medios_pago`, `accesibilidad`, `servicios`,
+  `etiquetas`).
+- **Auditoría técnica de la web (gratis):** `POST /api/negocios/{id}/auditar-web`
+  descarga solo el HTML inicial de la web oficial (máximo 800 KB, sin ejecutar
+  JavaScript) y guarda en la ficha si usa HTTPS, si se adapta a celulares, el
+  tiempo de carga, título, descripción, año visible de copyright, formulario,
+  plataforma detectada, un puntaje de 0 a 100, observaciones y enlaces útiles
+  (reservas, delivery, menú, tienda). También completa redes sociales, WhatsApp
+  web, correo y teléfono si faltaban. No raspa Google Maps, Instagram ni
+  Facebook; el resultado se guarda en `web_estado` (`ok`, `error` o `sin_web`),
+  `web_auditoria_json` y `web_revisada_en`.
+- **Competencia y zona (gratis, OpenStreetMap):**
+  `POST /api/negocios/{id}/analizar-zona` consulta Overpass para la categoría del
+  local y cuenta competidores a 300 m, 500 m y 1 km, guarda los cinco más
+  cercanos con su distancia y calcula la distancia al centro de la ciudad cuando
+  se reconoce (Montevideo o Buenos Aires). Requiere coordenadas; si faltan
+  devuelve un error claro. Se guarda en `competencia_json` y
+  `competencia_actualizada_en`.
+- **Filtros y actualización masiva:** Clientes permite filtrar por estado del
+  proceso, «solo con teléfono» y por datos faltantes o calidad (sin
+  teléfono/WhatsApp, sin web, sin correo, sin redes, web con error, web sin
+  auditar, web mejorable con menos de 70 o sin análisis de zona). La sección
+  «Actualización masiva» permite auditar webs, analizar competencia o ambas sobre
+  las fichas visibles o todas, de a una, con barra de progreso, resumen y botón
+  Detener; entre consultas a Overpass espera ~1 segundo para respetar el
+  servicio.
+- Los endpoints `GET /api/negocios` aceptan además `sin_telefono`, `sin_correo`,
+  `sin_redes`, `web_estado` y `sin_zona` como filtros opcionales.
 
 ### D. Proceso comercial y contacto por WhatsApp
 
@@ -157,7 +190,9 @@ API los incluye para no romper compatibilidad y pruebas históricas.
 - La agenda de seguimientos señala automáticamente vencidos, de hoy y de los
   próximos 7 días. Cada aviso abre la ficha correspondiente.
 - La exportación a Excel (`GET /api/negocios/exportar.xlsx`) mantiene tres
-  hojas: Negocios reales, Datos de prueba y Resumen.
+  hojas: Negocios reales, Datos de prueba y Resumen. Incluye los campos extra,
+  el estado y puntaje de la auditoría web (HTTPS, responsive, título) y los
+  competidores a 300 m, 500 m y 1 km con la distancia al centro.
 - Los ingresos registrados representan dinero realmente cobrado y se guardan
   aparte del presupuesto propuesto; ambos importes se expresan en USD.
 
@@ -196,6 +231,10 @@ API los incluye para no romper compatibilidad y pruebas históricas.
 - Los mapas y enlaces de ubicación usan OpenStreetMap (© colaboradores, ODbL)
   directamente sobre las coordenadas reales; prohibido raspar Google Maps u
   otras plataformas.
+- La auditoría web solo lee el HTML público inicial de la web oficial del
+  negocio (sin login, sin ejecutar JavaScript) y la competencia usa la API
+  Overpass de OpenStreetMap respetando pausas entre consultas; nada de scraping
+  de Google Maps, Instagram o Facebook.
 - TomTom y Geoapify se usan solo mediante sus APIs oficiales con clave; si se
   usa el plan gratuito de Geoapify se muestra su atribución y la de
   OpenStreetMap.

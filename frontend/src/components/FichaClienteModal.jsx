@@ -13,6 +13,7 @@ import {
   sitioWebVisible,
   telefonoVisible,
   textoDiasHasta,
+  textoDistancia,
   urlMapaEmbed,
   urlOpenStreetMap,
   urlSitioWeb,
@@ -104,7 +105,30 @@ function borradorDesdeNegocio(negocio) {
     latitud: negocio.latitud ?? '',
     longitud: negocio.longitud ?? '',
     notas: negocio.notas || '',
+    instagram: negocio.instagram || '',
+    facebook: negocio.facebook || '',
+    redes_extra: negocio.redes_extra || '',
+    whatsapp_web: negocio.whatsapp_web || '',
+    tipo_cocina: negocio.tipo_cocina || '',
+    medios_pago: negocio.medios_pago || '',
+    accesibilidad: negocio.accesibilidad || '',
+    servicios: negocio.servicios || '',
+    etiquetas: negocio.etiquetas || '',
   }
+}
+
+function separarLineas(texto) {
+  return String(texto || '')
+    .split(/\r?\n|;/)
+    .map((linea) => linea.trim())
+    .filter(Boolean)
+}
+
+function separarEtiquetas(texto) {
+  return String(texto || '')
+    .split(/[,\n;]/)
+    .map((etiqueta) => etiqueta.trim())
+    .filter(Boolean)
 }
 
 export default function FichaClienteModal({
@@ -146,6 +170,13 @@ export default function FichaClienteModal({
   const [errorGratis, setErrorGratis] = useState('')
   const [okGratis, setOkGratis] = useState('')
   const [avisosGratis, setAvisosGratis] = useState([])
+
+  const [auditando, setAuditando] = useState(false)
+  const [errorAuditoria, setErrorAuditoria] = useState('')
+  const [okAuditoria, setOkAuditoria] = useState('')
+  const [analizandoZona, setAnalizandoZona] = useState(false)
+  const [errorZona, setErrorZona] = useState('')
+  const [okZona, setOkZona] = useState('')
 
   const [comunicaciones, setComunicaciones] = useState([])
   const [cargandoHistorial, setCargandoHistorial] = useState(true)
@@ -319,6 +350,15 @@ export default function FichaClienteModal({
       latitud,
       longitud,
       notas: borradorNegocio.notas.trim(),
+      instagram: borradorNegocio.instagram.trim(),
+      facebook: borradorNegocio.facebook.trim(),
+      redes_extra: borradorNegocio.redes_extra.trim(),
+      whatsapp_web: borradorNegocio.whatsapp_web.trim(),
+      tipo_cocina: borradorNegocio.tipo_cocina.trim(),
+      medios_pago: borradorNegocio.medios_pago.trim(),
+      accesibilidad: borradorNegocio.accesibilidad.trim(),
+      servicios: borradorNegocio.servicios.trim(),
+      etiquetas: borradorNegocio.etiquetas.trim(),
     }
 
     try {
@@ -350,6 +390,38 @@ export default function FichaClienteModal({
       setErrorGratis(fallo.message)
     } finally {
       setActualizandoGratis(false)
+    }
+  }
+
+  async function auditarWebAhora() {
+    if (!webVisible || auditando) return
+    setAuditando(true)
+    setErrorAuditoria('')
+    setOkAuditoria('')
+    try {
+      const actualizado = await api.auditarWeb(negocio.id)
+      onActualizado?.({ ...prospecto, negocio: actualizado })
+      setOkAuditoria('Auditoría web guardada.')
+    } catch (fallo) {
+      setErrorAuditoria(fallo.message)
+    } finally {
+      setAuditando(false)
+    }
+  }
+
+  async function analizarZonaAhora() {
+    if (!tieneCoordenadas || analizandoZona) return
+    setAnalizandoZona(true)
+    setErrorZona('')
+    setOkZona('')
+    try {
+      const actualizado = await api.analizarZona(negocio.id)
+      onActualizado?.({ ...prospecto, negocio: actualizado })
+      setOkZona('Análisis de zona guardado.')
+    } catch (fallo) {
+      setErrorZona(fallo.message)
+    } finally {
+      setAnalizandoZona(false)
     }
   }
 
@@ -446,6 +518,20 @@ export default function FichaClienteModal({
   const horariosMostrados = horaBase || horaGoogle
   const datosGratisListo = tomtomListo || geoapifyListo
   const proveedor = ETIQUETAS_PROVEEDOR[negocio.proveedor_datos] || ''
+  const webAuditoria = negocio.web_auditoria || {}
+  const webEstado = negocio.web_estado || ''
+  const observacionesWeb = Array.isArray(webAuditoria.observaciones)
+    ? webAuditoria.observaciones
+    : []
+  const enlacesWeb = Array.isArray(webAuditoria.enlaces)
+    ? webAuditoria.enlaces
+    : []
+  const competencia = negocio.competencia || {}
+  const competidoresCercanos = Array.isArray(competencia.cercanos)
+    ? competencia.cercanos
+    : []
+  const tieneCoordenadas =
+    typeof latitud === 'number' && typeof longitud === 'number'
   const hayDatosExternos =
     Boolean(negocio.proveedor_datos) ||
     Boolean(negocio.correo_google) ||
@@ -728,6 +814,102 @@ export default function FichaClienteModal({
                       <SinDato />
                     )}
                   </Dato>
+                  {negocio.instagram && (
+                    <Dato etiqueta="Instagram">
+                      <a
+                        href={urlSitioWeb(negocio.instagram)}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="break-all text-indigo-300 underline decoration-indigo-500/40 underline-offset-4 hover:text-indigo-100"
+                      >
+                        {negocio.instagram}
+                      </a>
+                    </Dato>
+                  )}
+                  {negocio.facebook && (
+                    <Dato etiqueta="Facebook">
+                      <a
+                        href={urlSitioWeb(negocio.facebook)}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="break-all text-indigo-300 underline decoration-indigo-500/40 underline-offset-4 hover:text-indigo-100"
+                      >
+                        {negocio.facebook}
+                      </a>
+                    </Dato>
+                  )}
+                  {negocio.redes_extra && (
+                    <Dato etiqueta="Otras redes">
+                      <span className="flex flex-col items-start gap-1">
+                        {separarLineas(negocio.redes_extra).map((red) => (
+                          <a
+                            key={red}
+                            href={urlSitioWeb(red)}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="break-all text-indigo-300 underline decoration-indigo-500/40 underline-offset-4 hover:text-indigo-100"
+                          >
+                            {red}
+                          </a>
+                        ))}
+                      </span>
+                    </Dato>
+                  )}
+                  {negocio.whatsapp_web && (
+                    <Dato etiqueta="WhatsApp web">
+                      {String(negocio.whatsapp_web).replace(/\D/g, '').length >=
+                      7 ? (
+                        <a
+                          href={`https://wa.me/${String(
+                            negocio.whatsapp_web,
+                          ).replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="text-indigo-300 underline decoration-indigo-500/40 underline-offset-4 hover:text-indigo-100"
+                        >
+                          {negocio.whatsapp_web}
+                        </a>
+                      ) : (
+                        negocio.whatsapp_web
+                      )}
+                    </Dato>
+                  )}
+                  {negocio.tipo_cocina && (
+                    <Dato etiqueta="Tipo de cocina">
+                      {negocio.tipo_cocina}
+                    </Dato>
+                  )}
+                  {negocio.medios_pago && (
+                    <Dato etiqueta="Medios de pago">
+                      {negocio.medios_pago}
+                    </Dato>
+                  )}
+                  {negocio.accesibilidad && (
+                    <Dato etiqueta="Accesibilidad">
+                      {negocio.accesibilidad}
+                    </Dato>
+                  )}
+                  {negocio.servicios && (
+                    <Dato etiqueta="Servicios">
+                      <span className="whitespace-pre-line">
+                        {negocio.servicios}
+                      </span>
+                    </Dato>
+                  )}
+                  {negocio.etiquetas && (
+                    <Dato etiqueta="Etiquetas">
+                      <span className="flex flex-wrap gap-1.5">
+                        {separarEtiquetas(negocio.etiquetas).map((etiqueta) => (
+                          <span
+                            key={etiqueta}
+                            className="rounded-md bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-300 ring-1 ring-inset ring-slate-700"
+                          >
+                            {etiqueta}
+                          </span>
+                        ))}
+                      </span>
+                    </Dato>
+                  )}
                   <Dato etiqueta="Ubicación" origenExterno={coordsSonExternas}>
                     {typeof latitud === 'number' &&
                     typeof longitud === 'number' ? (
@@ -913,6 +1095,120 @@ export default function FichaClienteModal({
                           />
                         </Campo>
                       </div>
+                      <div className="sm:col-span-2 border-t border-slate-800 pt-3">
+                        <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          Datos extra y redes
+                        </h5>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Se completan al buscar en OpenStreetMap, al auditar la
+                          web o a mano.
+                        </p>
+                      </div>
+                      <Campo etiqueta="Instagram">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.instagram}
+                          onChange={(evento) =>
+                            editarNegocio('instagram', evento.target.value)
+                          }
+                          maxLength={300}
+                          placeholder="https://instagram.com/negocio"
+                        />
+                      </Campo>
+                      <Campo etiqueta="Facebook">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.facebook}
+                          onChange={(evento) =>
+                            editarNegocio('facebook', evento.target.value)
+                          }
+                          maxLength={300}
+                          placeholder="https://facebook.com/negocio"
+                        />
+                      </Campo>
+                      <Campo etiqueta="WhatsApp (desde la web)">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.whatsapp_web}
+                          onChange={(evento) =>
+                            editarNegocio('whatsapp_web', evento.target.value)
+                          }
+                          maxLength={60}
+                          placeholder="+598 99 123 456"
+                        />
+                      </Campo>
+                      <Campo etiqueta="Tipo de cocina">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.tipo_cocina}
+                          onChange={(evento) =>
+                            editarNegocio('tipo_cocina', evento.target.value)
+                          }
+                          maxLength={160}
+                          placeholder="Pizza, sushi, parrilla..."
+                        />
+                      </Campo>
+                      <div className="sm:col-span-2">
+                        <Campo etiqueta="Otras redes sociales (una por línea)">
+                          <textarea
+                            className={`${CLASE_CAMPO} min-h-16 resize-y`}
+                            value={borradorNegocio.redes_extra}
+                            onChange={(evento) =>
+                              editarNegocio('redes_extra', evento.target.value)
+                            }
+                            maxLength={1500}
+                            placeholder="TikTok, YouTube, LinkedIn..."
+                          />
+                        </Campo>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Campo etiqueta="Medios de pago">
+                          <textarea
+                            className={`${CLASE_CAMPO} min-h-16 resize-y`}
+                            value={borradorNegocio.medios_pago}
+                            onChange={(evento) =>
+                              editarNegocio('medios_pago', evento.target.value)
+                            }
+                            maxLength={500}
+                            placeholder="Efectivo, tarjetas, transferencia..."
+                          />
+                        </Campo>
+                      </div>
+                      <Campo etiqueta="Accesibilidad">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.accesibilidad}
+                          onChange={(evento) =>
+                            editarNegocio('accesibilidad', evento.target.value)
+                          }
+                          maxLength={200}
+                          placeholder="Accesible en silla de ruedas"
+                        />
+                      </Campo>
+                      <Campo etiqueta="Etiquetas propias">
+                        <input
+                          className={CLASE_CAMPO}
+                          value={borradorNegocio.etiquetas}
+                          onChange={(evento) =>
+                            editarNegocio('etiquetas', evento.target.value)
+                          }
+                          maxLength={500}
+                          placeholder="prioridad alta, reunión pendiente"
+                        />
+                      </Campo>
+                      <div className="sm:col-span-2">
+                        <Campo etiqueta="Servicios">
+                          <textarea
+                            className={`${CLASE_CAMPO} min-h-16 resize-y`}
+                            value={borradorNegocio.servicios}
+                            onChange={(evento) =>
+                              editarNegocio('servicios', evento.target.value)
+                            }
+                            maxLength={800}
+                            placeholder="Delivery, para llevar, mesas al aire libre..."
+                          />
+                        </Campo>
+                      </div>
                     </div>
 
                     {errorNegocio && (
@@ -1066,6 +1362,335 @@ export default function FichaClienteModal({
                   )}
                 </section>
               )}
+
+              <section
+                aria-labelledby="titulo-auditoria-web"
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3
+                      id="titulo-auditoria-web"
+                      className="text-base font-semibold text-slate-100"
+                    >
+                      Auditoría de la web
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Revisa gratis la web pública: HTTPS, celulares, velocidad,
+                      SEO, redes y WhatsApp. No ejecuta JavaScript.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={auditarWebAhora}
+                    disabled={!webVisible || auditando}
+                    title={
+                      webVisible
+                        ? 'Revisar la web pública del negocio'
+                        : 'Agregá un sitio web en «Editar datos» para poder auditarlo'
+                    }
+                    className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {auditando
+                      ? 'Revisando web…'
+                      : webEstado
+                        ? 'Revisar de nuevo'
+                        : 'Auditar web'}
+                  </button>
+                </div>
+
+                {errorAuditoria && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                  >
+                    {errorAuditoria}
+                  </p>
+                )}
+                {okAuditoria && (
+                  <p
+                    role="status"
+                    className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                  >
+                    {okAuditoria}
+                  </p>
+                )}
+
+                {!webVisible ? (
+                  <p className="mt-3 rounded-xl border border-dashed border-slate-700 p-3 text-xs text-slate-400">
+                    Sin sitio web guardado. Agregalo en «Editar datos» para poder
+                    auditar la web.
+                  </p>
+                ) : webEstado === 'ok' ? (
+                  <div className="mt-3 space-y-3">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Puntaje
+                        </p>
+                        <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-100">
+                          {Number.isFinite(Number(webAuditoria.puntaje))
+                            ? `${webAuditoria.puntaje}/100`
+                            : '—'}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                          HTTPS
+                        </p>
+                        <p className="mt-0.5 text-sm font-medium text-slate-200">
+                          {webAuditoria.https ? 'Sí' : 'No'}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Celulares
+                        </p>
+                        <p className="mt-0.5 text-sm font-medium text-slate-200">
+                          {webAuditoria.responsive ? 'Se adapta' : 'No se adapta'}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                          Carga
+                        </p>
+                        <p className="mt-0.5 text-sm font-medium text-slate-200">
+                          {Number.isFinite(Number(webAuditoria.tiempo_ms))
+                            ? `${(Number(webAuditoria.tiempo_ms) / 1000).toFixed(
+                                1,
+                              )} s`
+                            : '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {(webAuditoria.titulo || webAuditoria.descripcion) && (
+                      <dl className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-xs">
+                        {webAuditoria.titulo && (
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Título para Google
+                            </dt>
+                            <dd className="mt-0.5 break-words text-slate-200">
+                              {webAuditoria.titulo}
+                            </dd>
+                          </div>
+                        )}
+                        {webAuditoria.descripcion && (
+                          <div>
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Descripción
+                            </dt>
+                            <dd className="mt-0.5 break-words text-slate-300">
+                              {webAuditoria.descripcion}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+
+                    {observacionesWeb.length > 0 && (
+                      <ul className="space-y-1 rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-xs text-slate-300">
+                        {observacionesWeb.map((observacion, indice) => (
+                          <li key={`${indice}-${observacion}`}>
+                            • {observacion}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {enlacesWeb.length > 0 && (
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          Enlaces útiles detectados
+                        </p>
+                        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                          {enlacesWeb.map((enlace, indice) => (
+                            <li key={`${indice}-${enlace.url}`}>
+                              <a
+                                href={urlSitioWeb(enlace.url)}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="inline-flex rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-1 text-xs font-medium text-sky-200 transition hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                              >
+                                {enlace.tipo} ↗
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <p className="text-[10px] leading-relaxed text-slate-500">
+                      {webAuditoria.url_final ? `Web final: ${webAuditoria.url_final}` : ''}
+                      {webAuditoria.revisada_en
+                        ? ` · Revisada: ${formatearFechaHora(
+                            webAuditoria.revisada_en,
+                          )}`
+                        : ''}
+                    </p>
+                  </div>
+                ) : webEstado === 'error' ? (
+                  <div className="mt-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3 text-xs text-rose-200">
+                    <p>
+                      {webAuditoria.error ||
+                        observacionesWeb[0] ||
+                        'No se pudo revisar la web.'}
+                    </p>
+                    {webAuditoria.revisada_en && (
+                      <p className="mt-1 text-[10px] text-rose-200/70">
+                        Revisada: {formatearFechaHora(webAuditoria.revisada_en)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-xl border border-dashed border-slate-700 p-3 text-xs text-slate-400">
+                    Todavía no revisaste esta web. El botón descarga solo la
+                    portada pública y guarda el resultado en la ficha.
+                  </p>
+                )}
+              </section>
+
+              <section
+                aria-labelledby="titulo-zona"
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3
+                      id="titulo-zona"
+                      className="text-base font-semibold text-slate-100"
+                    >
+                      Competencia en la zona
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Cuenta locales de la misma categoría a 300 m, 500 m y 1 km
+                      usando OpenStreetMap.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={analizarZonaAhora}
+                    disabled={!tieneCoordenadas || analizandoZona}
+                    title={
+                      tieneCoordenadas
+                        ? 'Contar competidores cercanos con OpenStreetMap'
+                        : 'Agregá coordenadas en «Editar datos» para analizar la zona'
+                    }
+                    className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200 transition hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {analizandoZona
+                      ? 'Analizando zona…'
+                      : competencia.r1000 != null
+                        ? 'Actualizar zona'
+                        : 'Analizar zona'}
+                  </button>
+                </div>
+
+                {errorZona && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                  >
+                    {errorZona}
+                  </p>
+                )}
+                {okZona && (
+                  <p
+                    role="status"
+                    className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                  >
+                    {okZona}
+                  </p>
+                )}
+
+                {!tieneCoordenadas ? (
+                  <p className="mt-3 rounded-xl border border-dashed border-slate-700 p-3 text-xs text-slate-400">
+                    Sin coordenadas guardadas. Agregalas en «Editar datos» para
+                    analizar la competencia cercana.
+                  </p>
+                ) : competencia.r1000 != null ? (
+                  <div className="mt-3 space-y-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        ['A 300 m', competencia.r300 ?? 0],
+                        ['A 500 m', competencia.r500 ?? 0],
+                        ['A 1 km', competencia.r1000 ?? 0],
+                      ].map(([etiqueta, valor]) => (
+                        <div
+                          key={etiqueta}
+                          className="rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2"
+                        >
+                          <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                            {etiqueta}
+                          </p>
+                          <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-100">
+                            {valor}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-slate-400">
+                      Categoría analizada:{' '}
+                      <span className="text-slate-200">
+                        {competencia.categoria || categoria || 'Comercio'}
+                      </span>
+                      {competencia.distancia_centro_m != null && (
+                        <>
+                          {' '}
+                          · A{' '}
+                          {textoDistancia(competencia.distancia_centro_m)} del
+                          centro
+                          {competencia.centro_referencia
+                            ? ` (${competencia.centro_referencia})`
+                            : ''}
+                        </>
+                      )}
+                    </p>
+
+                    {competidoresCercanos.length > 0 ? (
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          Competidores más cercanos
+                        </p>
+                        <ol className="mt-1.5 space-y-1 text-xs text-slate-300">
+                          {competidoresCercanos.map((competidor, indice) => (
+                            <li
+                              key={`${indice}-${competidor.nombre}`}
+                              className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/40 px-2.5 py-1.5"
+                            >
+                              <span className="min-w-0 truncate">
+                                {competidor.nombre}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-slate-500">
+                                {textoDistancia(competidor.distancia_m)}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-slate-700 p-3 text-xs text-slate-400">
+                        No se encontraron competidores de esa categoría a 1 km.
+                      </p>
+                    )}
+
+                    <p className="text-[10px] text-slate-500">
+                      Fuente: {competencia.fuente || 'OpenStreetMap'}
+                      {competencia.actualizado_en
+                        ? ` · Actualizado: ${formatearFechaHora(
+                            competencia.actualizado_en,
+                          )}`
+                        : ''}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-xl border border-dashed border-slate-700 p-3 text-xs text-slate-400">
+                    Todavía no analizaste la competencia cercana de este negocio.
+                  </p>
+                )}
+              </section>
 
               <section
                 aria-labelledby="titulo-whatsapp"

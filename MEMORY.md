@@ -1,8 +1,47 @@
 # MEMORY.md
 
-_Actualizado: 2026-12-29 (3). Reemplazar lo obsoleto; nunca datos sensibles._
+_Actualizado: 2026-12-29 (4). Reemplazar lo obsoleto; nunca datos sensibles._
 
 ## Estado actual
+- **Datos extra, auditoría web y competencia sin Google (29-12-2026):**
+  implementado lo pedido por el usuario (sin Google). Backend: columnas nuevas
+  en `negocios` con migración suave (`instagram`, `facebook`, `redes_extra`,
+  `whatsapp_web`, `tipo_cocina`, `medios_pago`, `accesibilidad`, `servicios`,
+  `etiquetas`, `web_estado`, `web_auditoria_json`, `web_revisada_en`,
+  `competencia_json`, `competencia_actualizada_en`). `services/auditoria_local.py`
+  audita la web oficial (solo HTML inicial, máx. 800 KB, sin JS) con puntaje,
+  HTTPS, responsive, velocidad, título/descripción, copyright, formulario,
+  plataforma, enlaces útiles (reservas/delivery/menú/tienda) y completa redes,
+  WhatsApp web, correo y teléfono si faltaban. `services/zona.py` cuenta
+  competidores en OpenStreetMap vía Overpass a 300 m/500 m/1 km, lista los 5 más
+  cercanos y distancia al centro (Montevideo/Buenos Aires). Endpoints:
+  `POST /api/negocios/{id}/auditar-web`, `POST /api/negocios/{id}/analizar-zona`;
+  `GET /api/negocios` suma filtros `sin_telefono`, `sin_correo`, `sin_redes`,
+  `web_estado`, `sin_zona` (se conservó `sin_web` con su semántica histórica).
+  `convertir_elemento` de OSM ahora captura redes, WhatsApp, cocina, pagos,
+  accesibilidad y servicios. Excel ampliado con 20 columnas nuevas y resumen de
+  Instagram/Facebook/auditorías/zonas. Frontend: ficha con tarjetas «Auditoría de
+  la web» y «Competencia en la zona», botones y estados de carga/error; campos
+  extra visibles y editables; tarjetas del panel con badges/resumen; filtros por
+  datos faltantes/calidad; sección «Actualización masiva» (web, zona o ambas;
+  visibles o todas; barra de progreso, resumen y Detener; espera 1,1 s entre
+  Overpass). Sin dependencias nuevas.
+- **Datos y verificación al 29-12-2026 (cierre):** la base quedó con **91
+  negocios reales de OpenStreetMap** y 91 prospectos (0 comunicaciones, 0
+  ejemplos/simulación; los 8 restaurantes reales nuevos se agregaron desde OSM a
+  las 21:51 y tienen coordenadas). Pruebas: `prueba-datos-extra-local.py` 45/45;
+  `prueba-datos-extra.ps1` 20/20; `prueba-clientes-comunicaciones.ps1` 38/38;
+  `prueba-ocultar-prueba.ps1` 15/15 (ahora valida contra el total real actual, no
+  contra 83 fijo); `prueba-exportacion.ps1` 17/17; `prueba-etapa3.ps1` 21/21
+  (se le agregó limpieza de los 5 ejemplos al final); `prueba-datos-gratis-local.py`
+  30/30; `prueba-google-places-local.py` 20/20; `npm run build` OK. Navegador
+  (5174): auditoría real con `example.com` (82/100), zona real Restaurante
+  Montevideo (3/7/43; 13 s), edición de campos extra, actualización masiva
+  (1 ficha actualizada), filtros (`sin_zona` 91/91, `web_mejorable` vacío), sin
+  errores de consola; negocio temporal eliminado. La clave TomTom/Geoapify sigue
+  solo en `backend/.env`; no se usó Google. El test histórico `prueba-etapa3.ps1`
+  se ejecutó y limpia sus ejemplos; evitar correr etapas 4–7 sobre la base real.
+  `prueba-ocultar-prueba.ps1` y `README.md` actualizados a datos actuales.
 - **App de datos y clientes (29-12-2026):** la interfaz quedó solo para datos,
   fichas de clientes, proceso y contacto. Se retiraron de la UI el análisis con
   IA, las páginas demo y las propuestas (botones y modales ya no se muestran).
@@ -105,8 +144,10 @@ _Actualizado: 2026-12-29 (3). Reemplazar lo obsoleto; nunca datos sensibles._
   instalan dependencias la primera vez y abren backend/frontend; guía en
   `docs/como-correrlo.md` y `LEEME-PRIMERO.txt`. ZIP listo para enviar en
   `datos/agencia-web-para-compartir.zip` (ignorado por Git), con código,
-  `datos/agencia.db` (83 reales) y Excel, sin `.env`, backups, `.venv` ni
-  `node_modules`; verificado extrayéndolo y compilando el backend.
+  `datos/agencia.db` (actualizado 29-12-2026: 91 reales, con auditoría web y
+  competencia incluidas en el código) y Excel, sin `.env`, backups, `.venv` ni
+  `node_modules`; verificado extrayéndolo, compilando el backend y contando 91
+  negocios. Copia también en el Escritorio del usuario.
 - **Verificación:** `prueba-ocultar-prueba.ps1` 15/15;
   panel 83 con web 36 y con teléfono 68; 83 tarjetas de Clientes con todos los
   campos visibles y 70 con algún dato extra; `prueba-clientes-comunicaciones.ps1`

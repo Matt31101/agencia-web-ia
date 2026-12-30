@@ -12,6 +12,7 @@ import {
   sitioWebVisible,
   telefonoVisible,
   textoDiasHasta,
+  textoEstadoWeb,
   urlOpenStreetMap,
   urlSitioWeb,
   urlWhatsapp,
@@ -46,6 +47,17 @@ function normalizar(texto) {
     .trim()
 }
 
+function esperar(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function separarLineas(texto) {
+  return String(texto || '')
+    .split(/\r?\n|;/)
+    .map((linea) => linea.trim())
+    .filter(Boolean)
+}
+
 export default function PanelClientes({ objetivo }) {
   const [prospectos, setProspectos] = useState([])
   const [config, setConfig] = useState({
@@ -58,12 +70,19 @@ export default function PanelClientes({ objetivo }) {
   })
   const [busqueda, setBusqueda] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('')
+  const [filtroDatos, setFiltroDatos] = useState('')
   const [soloConTelefono, setSoloConTelefono] = useState(false)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [seleccionadoId, setSeleccionadoId] = useState(null)
   const [tomtomListo, setTomtomListo] = useState(false)
   const [geoapifyListo, setGeoapifyListo] = useState(false)
+  const [accionMasiva, setAccionMasiva] = useState('web')
+  const [alcanceMasivo, setAlcanceMasivo] = useState('visibles')
+  const [trabajoMasivo, setTrabajoMasivo] = useState(null)
+  const [resumenMasivo, setResumenMasivo] = useState('')
+  const detenerMasivoRef = useRef(false)
+  const enCursoRef = useRef(false)
   const objetivoAplicadoRef = useRef(0)
 
   async function cargar() {
@@ -114,6 +133,7 @@ export default function PanelClientes({ objetivo }) {
 
     if (objetivo.estado !== undefined) {
       setFiltroEstado(objetivo.estado)
+      setFiltroDatos('')
       setBusqueda('')
       setSoloConTelefono(false)
     }
@@ -133,7 +153,34 @@ export default function PanelClientes({ objetivo }) {
       const tieneTelefono = Boolean(
         negocio.whatsapp || telefonoVisible(negocio),
       )
+      const tieneWeb = Boolean(sitioWebVisible(negocio))
+      const tieneCorreo = Boolean(correoVisible(negocio))
+      const tieneRedes = Boolean(
+        negocio.instagram || negocio.facebook || negocio.redes_extra,
+      )
       const coincideTelefono = !soloConTelefono || tieneTelefono
+
+      let coincideDatos = true
+      if (filtroDatos === 'sin_telefono') coincideDatos = !tieneTelefono
+      else if (filtroDatos === 'sin_web') coincideDatos = !tieneWeb
+      else if (filtroDatos === 'sin_correo') coincideDatos = !tieneCorreo
+      else if (filtroDatos === 'sin_redes') coincideDatos = !tieneRedes
+      else if (filtroDatos === 'web_error') {
+        coincideDatos = negocio.web_estado === 'error'
+      } else if (filtroDatos === 'web_sin_revisar') {
+        coincideDatos = tieneWeb && !negocio.web_estado
+      } else if (filtroDatos === 'web_mejorable') {
+        const puntaje = Number(negocio.web_auditoria?.puntaje)
+        coincideDatos =
+          negocio.web_estado === 'ok' &&
+          Number.isFinite(puntaje) &&
+          puntaje < 70
+      } else if (filtroDatos === 'sin_zona') {
+        coincideDatos =
+          !negocio.competencia_actualizada_en &&
+          !negocio.competencia?.actualizado_en
+      }
+
       const texto = normalizar(
         [
           negocio.nombre,
@@ -144,14 +191,21 @@ export default function PanelClientes({ objetivo }) {
           telefonoVisible(negocio),
           correoVisible(negocio),
           sitioWebVisible(negocio),
+          negocio.instagram,
+          negocio.facebook,
+          negocio.tipo_cocina,
+          negocio.medios_pago,
+          negocio.accesibilidad,
+          negocio.servicios,
+          negocio.etiquetas,
         ]
           .filter(Boolean)
           .join(' '),
       )
       const coincideTexto = !consulta || texto.includes(consulta)
-      return coincideEstado && coincideTelefono && coincideTexto
+      return coincideEstado && coincideTelefono && coincideDatos && coincideTexto
     })
-  }, [prospectos, busqueda, filtroEstado, soloConTelefono])
+  }, [prospectos, busqueda, filtroEstado, filtroDatos, soloConTelefono])
 
   const total = prospectos.length
   const conTelefono = prospectos.filter(
@@ -209,6 +263,159 @@ export default function PanelClientes({ objetivo }) {
     )
   }
 
+  function actualizarNegocioEnLista(actualizado) {
+    setProspectos((actuales) =>
+      actuales.map((item) =>
+        item.negocio_id === actualizado.id ||
+        item.negocio?.id === actualizado.id
+          ? { ...item, negocio: actualizado }
+          : item,
+      ),
+    )
+  }
+
+  async function ejecutarMasivo() {
+    if (enCursoRef.current) return
+    const objetivos =
+      alcanceMasivo === 'todas' ? [...prospectos] : [...visibles]
+    if (!objetivos.length) {
+      setResumenMasivo('No hay fichas para actualizar con los filtros actuales.')
+      return
+    }
+
+    enCursoRef.current = true
+    detenerMasivoRef.current = false
+    const accion = accionMasiva
+    const total = objetivos.length
+    let ok = 0
+    let errores = 0
+    let sinWeb = 0
+    let hechos = 0
+    let ultimoError = ''
+    let detenido = false
+
+    setResumenMasivo('')
+    setTrabajoMasivo({
+      activo: true,
+      accion,
+      total,
+      hechos: 0,
+      ok: 0,
+      errores: 0,
+      sinWeb: 0,
+      actual: '',
+    })
+
+    try {
+      for (let indice = 0; indice < objetivos.length; indice++) {
+        if (detenerMasivoRef.current) {
+          detenido = true
+          break
+        }
+        const prospecto = objetivos[indice]
+        const negocio = prospecto.negocio || {}
+        const nombre = negocio.nombre || `Negocio ${prospecto.negocio_id}`
+        setTrabajoMasivo((actual) =>
+          actual ? { ...actual, actual: nombre } : actual,
+        )
+
+        const hacerWeb = accion === 'web' || accion === 'ambas'
+        const hacerZona = accion === 'zona' || accion === 'ambas'
+        let huboExito = false
+        let huboError = false
+
+        if (hacerWeb) {
+          if (!sitioWebVisible(negocio)) {
+            sinWeb += 1
+          } else {
+            try {
+              const actualizado = await api.auditarWeb(negocio.id)
+              actualizarNegocioEnLista(actualizado)
+              huboExito = true
+            } catch (fallo) {
+              huboError = true
+              ultimoError = fallo.message
+            }
+          }
+        }
+
+        if (hacerZona) {
+          const lat = latitudVisible(negocio)
+          const lon = longitudVisible(negocio)
+          if (typeof lat !== 'number' || typeof lon !== 'number') {
+            huboError = true
+            ultimoError = 'Negocio sin coordenadas para analizar la zona.'
+          } else {
+            try {
+              const actualizado = await api.analizarZona(negocio.id)
+              actualizarNegocioEnLista(actualizado)
+              huboExito = true
+            } catch (fallo) {
+              huboError = true
+              ultimoError = fallo.message
+            }
+            if (indice < objetivos.length - 1 && !detenerMasivoRef.current) {
+              await esperar(1100)
+            }
+          }
+        }
+
+        if (huboError) errores += 1
+        else if (huboExito) ok += 1
+        hechos = indice + 1
+        setTrabajoMasivo({
+          activo: true,
+          accion,
+          total,
+          hechos,
+          ok,
+          errores,
+          sinWeb,
+          actual: nombre,
+        })
+      }
+    } finally {
+      enCursoRef.current = false
+      detenerMasivoRef.current = false
+      const partes = []
+      if (ok) {
+        partes.push(
+          `${ok} ficha${ok === 1 ? '' : 's'} actualizada${
+            ok === 1 ? '' : 's'
+          }.`,
+        )
+      }
+      if (sinWeb) {
+        partes.push(`${sinWeb} sin sitio web (se omitió la auditoría web).`)
+      }
+      if (errores) {
+        partes.push(
+          `${errores} con error${
+            ultimoError ? ` (último: ${ultimoError})` : ''
+          }.`,
+        )
+      }
+      if (detenido) partes.push('Se detuvo antes de terminar.')
+      if (!partes.length) partes.push('No se actualizó ninguna ficha.')
+      setTrabajoMasivo({
+        activo: false,
+        accion,
+        total,
+        hechos,
+        ok,
+        errores,
+        sinWeb,
+        actual: '',
+      })
+      setResumenMasivo(partes.join(' '))
+    }
+  }
+
+  const masivoActivo = Boolean(trabajoMasivo?.activo)
+  const progresoMasivo = trabajoMasivo?.total
+    ? Math.round((trabajoMasivo.hechos / trabajoMasivo.total) * 100)
+    : 0
+
   const seleccionado =
     seleccionadoId != null
       ? prospectos.find((item) => item.id === seleccionadoId) || null
@@ -253,14 +460,14 @@ export default function PanelClientes({ objetivo }) {
         ))}
       </div>
 
-      <div className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+      <div className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_auto] lg:items-end">
         <Campo etiqueta="Buscar negocio">
           <input
             className={CLASE_CAMPO}
             type="search"
             value={busqueda}
             onChange={(evento) => setBusqueda(evento.target.value)}
-            placeholder="Nombre, categoría, dirección, teléfono..."
+            placeholder="Nombre, categoría, dirección, cocina, etiquetas..."
           />
         </Campo>
         <Campo etiqueta="Filtrar por estado del proceso">
@@ -277,6 +484,23 @@ export default function PanelClientes({ objetivo }) {
             ))}
           </select>
         </Campo>
+        <Campo etiqueta="Datos faltantes o calidad">
+          <select
+            className={CLASE_CAMPO}
+            value={filtroDatos}
+            onChange={(evento) => setFiltroDatos(evento.target.value)}
+          >
+            <option value="">Todos los datos</option>
+            <option value="sin_telefono">Sin teléfono / WhatsApp</option>
+            <option value="sin_web">Sin sitio web</option>
+            <option value="sin_correo">Sin correo</option>
+            <option value="sin_redes">Sin redes sociales</option>
+            <option value="web_error">Web con error</option>
+            <option value="web_sin_revisar">Web sin auditar</option>
+            <option value="web_mejorable">Web mejorable (menos de 70)</option>
+            <option value="sin_zona">Sin análisis de zona</option>
+          </select>
+        </Campo>
         <label className="flex items-center gap-2.5 pb-2 text-sm text-slate-300">
           <input
             type="checkbox"
@@ -287,6 +511,118 @@ export default function PanelClientes({ objetivo }) {
           Solo con teléfono
         </label>
       </div>
+
+      <section
+        aria-labelledby="titulo-actualizacion-masiva"
+        className="space-y-3 rounded-2xl border border-indigo-500/20 bg-indigo-500/[0.04] p-4"
+      >
+        <div>
+          <h3
+            id="titulo-actualizacion-masiva"
+            className="text-sm font-semibold text-slate-100"
+          >
+            Actualización masiva
+          </h3>
+          <p className="mt-1 text-xs text-slate-400">
+            Audita la web y/o analiza la competencia de varias fichas de a una,
+            con progreso. Usa los filtros de arriba para elegir «fichas
+            visibles».
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+          <Campo etiqueta="Qué actualizar">
+            <select
+              className={CLASE_CAMPO}
+              value={accionMasiva}
+              onChange={(evento) => setAccionMasiva(evento.target.value)}
+              disabled={masivoActivo}
+            >
+              <option value="web">Auditar webs (gratis)</option>
+              <option value="zona">Analizar competencia (OpenStreetMap)</option>
+              <option value="ambas">Web + competencia</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="En qué fichas">
+            <select
+              className={CLASE_CAMPO}
+              value={alcanceMasivo}
+              onChange={(evento) => setAlcanceMasivo(evento.target.value)}
+              disabled={masivoActivo}
+            >
+              <option value="visibles">
+                Fichas visibles con los filtros ({visibles.length})
+              </option>
+              <option value="todas">Todas las fichas ({prospectos.length})</option>
+            </select>
+          </Campo>
+          <button
+            type="button"
+            onClick={ejecutarMasivo}
+            disabled={masivoActivo || !prospectos.length}
+            className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-wait disabled:opacity-60"
+          >
+            {masivoActivo ? 'Actualizando…' : 'Iniciar actualización'}
+          </button>
+        </div>
+
+        {masivoActivo && trabajoMasivo && (
+          <div className="space-y-2" role="status" aria-live="polite">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>
+                Procesando {trabajoMasivo.hechos} de {trabajoMasivo.total}
+                {trabajoMasivo.actual ? (
+                  <>
+                    {' '}
+                    · <span className="text-slate-200">{trabajoMasivo.actual}</span>
+                  </>
+                ) : null}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  detenerMasivoRef.current = true
+                }}
+                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+              >
+                Detener
+              </button>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Progreso de la actualización masiva"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={progresoMasivo}
+              className="h-2 overflow-hidden rounded-full bg-slate-800"
+            >
+              <div
+                className="h-full rounded-full bg-indigo-400 transition-[width] duration-300"
+                style={{ width: `${progresoMasivo}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Correctas: {trabajoMasivo.ok} · Errores: {trabajoMasivo.errores}
+              {trabajoMasivo.sinWeb
+                ? ` · Sin web: ${trabajoMasivo.sinWeb}`
+                : ''}
+            </p>
+          </div>
+        )}
+
+        {resumenMasivo && !masivoActivo && (
+          <p
+            role="status"
+            className="rounded-xl border border-slate-700 bg-slate-950/50 px-3 py-2 text-xs text-slate-300"
+          >
+            {resumenMasivo}
+          </p>
+        )}
+
+        <p className="text-[11px] leading-relaxed text-slate-500">
+          OpenStreetMap pide no saturar sus servidores: entre negocio y negocio
+          se espera un segundo. Podés detener la actualización cuando quieras.
+        </p>
+      </section>
 
       {error && (
         <div
@@ -469,6 +805,122 @@ export default function PanelClientes({ objetivo }) {
                         </dd>
                       </div>
                     </dl>
+
+                    <div className="space-y-2 rounded-xl border border-slate-800/80 bg-slate-950/40 p-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${
+                            negocio.web_estado === 'error'
+                              ? 'bg-rose-500/10 text-rose-300 ring-rose-500/25'
+                              : negocio.web_estado === 'ok'
+                                ? 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25'
+                                : 'bg-slate-800/70 text-slate-400 ring-slate-700'
+                          }`}
+                        >
+                          {web ? textoEstadoWeb(negocio) : 'Sin web'}
+                        </span>
+                        {negocio.competencia?.r1000 != null && (
+                          <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-inset ring-sky-500/25">
+                            Zona: {negocio.competencia.r500 ?? 0} a 500 m
+                          </span>
+                        )}
+                        {negocio.instagram && (
+                          <a
+                            href={urlSitioWeb(negocio.instagram)}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="text-[11px] text-indigo-300 underline decoration-indigo-500/40 underline-offset-2 hover:text-indigo-100"
+                          >
+                            Instagram ↗
+                          </a>
+                        )}
+                        {negocio.facebook && (
+                          <a
+                            href={urlSitioWeb(negocio.facebook)}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="text-[11px] text-indigo-300 underline decoration-indigo-500/40 underline-offset-2 hover:text-indigo-100"
+                          >
+                            Facebook ↗
+                          </a>
+                        )}
+                        {separarLineas(negocio.redes_extra).map((red) => (
+                          <a
+                            key={red}
+                            href={urlSitioWeb(red)}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="break-all text-[11px] text-indigo-300 underline decoration-indigo-500/40 underline-offset-2 hover:text-indigo-100"
+                          >
+                            {red}
+                          </a>
+                        ))}
+                      </div>
+
+                      {(negocio.tipo_cocina ||
+                        negocio.medios_pago ||
+                        negocio.accesibilidad ||
+                        negocio.servicios ||
+                        negocio.etiquetas ||
+                        negocio.whatsapp_web) && (
+                        <dl className="grid gap-x-3 gap-y-1.5 sm:grid-cols-2">
+                          {negocio.tipo_cocina && (
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                Cocina
+                              </dt>
+                              <dd className="text-slate-300">{negocio.tipo_cocina}</dd>
+                            </div>
+                          )}
+                          {negocio.medios_pago && (
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                Medios de pago
+                              </dt>
+                              <dd className="text-slate-300">{negocio.medios_pago}</dd>
+                            </div>
+                          )}
+                          {negocio.accesibilidad && (
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                Accesibilidad
+                              </dt>
+                              <dd className="text-slate-300">
+                                {negocio.accesibilidad}
+                              </dd>
+                            </div>
+                          )}
+                          {negocio.servicios && (
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                Servicios
+                              </dt>
+                              <dd className="whitespace-pre-line text-slate-300">
+                                {negocio.servicios}
+                              </dd>
+                            </div>
+                          )}
+                          {negocio.whatsapp_web && (
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                WhatsApp web
+                              </dt>
+                              <dd className="text-slate-300">
+                                {negocio.whatsapp_web}
+                              </dd>
+                            </div>
+                          )}
+                          {negocio.etiquetas && (
+                            <div className="sm:col-span-2">
+                              <dt className="text-[10px] uppercase tracking-wider text-slate-500">
+                                Etiquetas
+                              </dt>
+                              <dd className="text-slate-300">{negocio.etiquetas}</dd>
+                            </div>
+                          )}
+                        </dl>
+                      )}
+                    </div>
 
                     {prospecto.proximo_contacto && (
                       <p className={`text-xs ${colorDias}`}>

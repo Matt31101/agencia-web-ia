@@ -51,6 +51,25 @@ export function longitudVisible(negocio) {
   return null
 }
 
+/** Resumen corto del estado de la auditoría web para tarjetas y fichas. */
+export function textoEstadoWeb(negocio) {
+  const auditoria = negocio?.web_auditoria || {}
+  if (negocio?.web_estado === 'ok') {
+    const puntaje = Number(auditoria.puntaje)
+    return Number.isFinite(puntaje) ? `Web ${puntaje}/100` : 'Web revisada'
+  }
+  if (negocio?.web_estado === 'error') return 'Web con error'
+  if (negocio?.web_estado === 'sin_web') return 'Sin web'
+  return 'Web sin revisar'
+}
+
+export function textoDistancia(metros) {
+  const valor = Number(metros)
+  if (!Number.isFinite(valor)) return ''
+  if (valor >= 1000) return `${(valor / 1000).toFixed(1)} km`
+  return `${Math.round(valor)} m`
+}
+
 /** Enlace que abre WhatsApp con el mensaje ya escrito para revisar y enviar. */
 export function urlWhatsapp(negocio, mensaje = '') {
   const numero =

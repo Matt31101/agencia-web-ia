@@ -80,6 +80,30 @@ class Negocio(Base):
     )
     notas: Mapped[str] = mapped_column(Text, default="")
 
+    # --- Datos extra del local (OSM, web pública y edición manual) ---
+    instagram: Mapped[str] = mapped_column(String(300), default="")
+    facebook: Mapped[str] = mapped_column(String(300), default="")
+    redes_extra: Mapped[str] = mapped_column(Text, default="")
+    whatsapp_web: Mapped[str] = mapped_column(String(60), default="")
+    tipo_cocina: Mapped[str] = mapped_column(String(160), default="")
+    medios_pago: Mapped[str] = mapped_column(Text, default="")
+    accesibilidad: Mapped[str] = mapped_column(String(200), default="")
+    servicios: Mapped[str] = mapped_column(Text, default="")
+    etiquetas: Mapped[str] = mapped_column(Text, default="")
+
+    # --- Auditoría técnica de la web pública ---
+    web_estado: Mapped[str] = mapped_column(String(30), default="")
+    web_auditoria_json: Mapped[str] = mapped_column(Text, default="")
+    web_revisada_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    # --- Competencia y zona (OpenStreetMap) ---
+    competencia_json: Mapped[str] = mapped_column(Text, default="")
+    competencia_actualizada_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # --- Búsqueda y control de duplicados (los calcula el sistema) ---
     # Todo el contenido en minúsculas y sin tildes, para buscar rápido.
     texto_busqueda: Mapped[str] = mapped_column(Text, default="", index=True)
@@ -154,8 +178,30 @@ class Negocio(Base):
         from app.config import settings
         from app.services.normalizacion import numero_whatsapp
 
-        telefono = self.telefono or self.telefono_google
+        telefono = self.telefono or self.telefono_google or self.whatsapp_web
         return numero_whatsapp(telefono, settings.pais)
+
+    @property
+    def web_auditoria(self) -> dict:
+        """Resultado de la última auditoría técnica de la web."""
+        if not self.web_auditoria_json:
+            return {}
+        try:
+            datos = json.loads(self.web_auditoria_json)
+        except (TypeError, ValueError):
+            return {}
+        return datos if isinstance(datos, dict) else {}
+
+    @property
+    def competencia(self) -> dict:
+        """Resultado del último análisis de competencia de la zona."""
+        if not self.competencia_json:
+            return {}
+        try:
+            datos = json.loads(self.competencia_json)
+        except (TypeError, ValueError):
+            return {}
+        return datos if isinstance(datos, dict) else {}
 
     @property
     def resenas_google_detalle(self) -> list[dict]:

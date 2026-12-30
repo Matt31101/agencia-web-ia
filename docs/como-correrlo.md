@@ -2,7 +2,8 @@
 
 Aplicación local de datos y clientes: negocios reales de OpenStreetMap, fichas
 completas con ubicación directa, proceso comercial, WhatsApp e historial de
-contactos.
+contactos. También audita gratis la web pública, extrae redes y datos extra y
+analiza la competencia cercana con OpenStreetMap.
 
 ## Requisitos (una sola vez)
 
@@ -19,7 +20,7 @@ Geoapify son opcionales (solo activan «Actualizar datos gratis»).
 
 1. Descomprimí la carpeta `agencia-web` (o descargá el repositorio).
 2. Si venís del ZIP para compartir, ya incluye `datos\agencia.db` con los
-   **83 negocios reales** cargados.
+   **negocios reales de OpenStreetMap** cargados (hoy 91).
 3. Hacé doble clic en **`iniciar.bat`**.
 4. La primera vez crea el entorno de Python, instala dependencias y abre dos
    ventanas (backend y frontend). Puede tardar un par de minutos.

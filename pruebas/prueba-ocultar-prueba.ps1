@@ -60,17 +60,18 @@ $reales = Pedir 'GET' '/api/negocios?limite=500&incluir_prueba=false'
 $prueba = @($todos.Cuerpo | Where-Object { $_.fuente -in @('ejemplo', 'simulacion') })
 $sinCoordenadas = @($todos.Cuerpo | Where-Object { $null -eq $_.latitud -or $null -eq $_.longitud })
 
-Comprobar 'La base tiene solo 83 negocios reales' ($salud.Cuerpo.negocios -eq 83) "negocios=$($salud.Cuerpo.negocios)"
+$totalBase = [int]$salud.Cuerpo.negocios
+Comprobar 'La base tiene negocios reales cargados' ($totalBase -gt 0) "negocios=$totalBase"
 Comprobar 'No quedan negocios de ejemplo ni simulacion' ($prueba.Count -eq 0) "prueba=$($prueba.Count)"
 Comprobar 'Todos los negocios tienen coordenadas reales' ($sinCoordenadas.Count -eq 0) "sin_coords=$($sinCoordenadas.Count)"
-Comprobar 'La lista completa coincide con la base' (@($todos.Cuerpo).Count -eq 83) "total=$(@($todos.Cuerpo).Count)"
-Comprobar 'La lista filtrada tambien da 83 (no hay prueba)' (@($reales.Cuerpo).Count -eq 83) "reales=$(@($reales.Cuerpo).Count)"
+Comprobar 'La lista completa coincide con la base' (@($todos.Cuerpo).Count -eq $totalBase) "total=$(@($todos.Cuerpo).Count) base=$totalBase"
+Comprobar 'La lista filtrada coincide con la base (no hay prueba)' (@($reales.Cuerpo).Count -eq $totalBase) "reales=$(@($reales.Cuerpo).Count) base=$totalBase"
 
 $prospectosTodos = Pedir 'GET' '/api/prospectos?incluir_prueba=true'
 $prospectosReales = Pedir 'GET' '/api/prospectos?incluir_prueba=false'
 $prospectosPrueba = @($prospectosTodos.Cuerpo | Where-Object { $_.negocio.fuente -in @('ejemplo', 'simulacion') })
 Comprobar 'Los prospectos son solo de negocios reales' ($prospectosPrueba.Count -eq 0) "prueba=$($prospectosPrueba.Count)"
-Comprobar 'Hay 83 prospectos reales' (@($prospectosReales.Cuerpo).Count -eq 83) "reales=$(@($prospectosReales.Cuerpo).Count)"
+Comprobar 'Los prospectos reales coinciden con los negocios' (@($prospectosReales.Cuerpo).Count -eq $totalBase) "reales=$(@($prospectosReales.Cuerpo).Count) base=$totalBase"
 
 $config = Pedir 'GET' '/api/prospectos/estados'
 $estadosLegacy = @($config.Cuerpo.estados | Where-Object { $_ -in @('analizado', 'propuesta_generada') })
@@ -80,10 +81,10 @@ Comprobar 'Los estados visibles son 5' (@($config.Cuerpo.estados).Count -eq 5) "
 Comprobar 'Ningun prospecto queda en estados legacy' ($prospectosLegacy.Count -eq 0) "legacy=$($prospectosLegacy.Count)"
 
 $resumen = Pedir 'GET' '/api/dashboard/resumen'
-Comprobar 'El panel cuenta 83 negocios reales' ($resumen.Cuerpo.negocios_total -eq 83) "total=$($resumen.Cuerpo.negocios_total)"
+Comprobar 'El panel cuenta los mismos negocios reales' ($resumen.Cuerpo.negocios_total -eq $totalBase) "total=$($resumen.Cuerpo.negocios_total) base=$totalBase"
 $sumaEstados = 0
 foreach ($prop in $resumen.Cuerpo.prospectos_por_estado.PSObject.Properties) { $sumaEstados += [int]$prop.Value }
-Comprobar 'La suma de estados del panel da 83' ($sumaEstados -eq 83) "suma=$sumaEstados"
+Comprobar 'La suma de estados del panel coincide' ($sumaEstados -eq $totalBase) "suma=$sumaEstados base=$totalBase"
 Comprobar 'No quedan paginas demo generadas' ($resumen.Cuerpo.paginas_generadas -eq 0) "paginas=$($resumen.Cuerpo.paginas_generadas)"
 $propuestas = Pedir 'GET' '/api/propuestas/estado'
 Comprobar 'No quedan propuestas generadas guardadas' ($propuestas.Cuerpo.total -eq 0) "propuestas=$($propuestas.Cuerpo.total)"
